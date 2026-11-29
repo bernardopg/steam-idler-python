@@ -6,6 +6,15 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-11-29
+
+### Changed
+
+- Updated Python dependencies, including FastAPI 0.165.0, Pydantic 2.14.4, Uvicorn 0.55.0 and Ruff 0.17.6, along with their locked dependencies.
+- Updated frontend dependencies, including Vite 8.4.0 and React type definitions 19.3.3.
+- Updated the `astral-sh/setup-uv` GitHub Action to 10.4.0.
+- Retained protobuf 3 for compatibility with the legacy Steam client.
+
 ## [1.1.1] - 2026-11-16
 
 ### Changed
