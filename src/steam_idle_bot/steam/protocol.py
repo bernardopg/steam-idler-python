@@ -12,7 +12,7 @@ AuthCodeProvider = Callable[[bool, bool], str | None]
 class IdleBackend(Protocol):
     """Interface that all idling backends must implement.
 
-    Both SteamClientWrapper (python backend) and SteamUtilityIdleClient
+    Both NativeSteamClient (native backend) and SteamUtilityIdleClient
     (steam_utility backend) conform to this protocol.
     """
 

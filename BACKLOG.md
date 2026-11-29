@@ -143,7 +143,7 @@ docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `ma
 | ID | Severity | Description | Mitigation | Status |
 |----|:--------:|-------------|-----------|:------:|
 | R1 | 🟧 | steam-utility reconciliation is Linux-only (`/proc`) | No-op elsewhere; tracked as C2 | ⬜ |
-| R2 | 🟩 | `protobuf<4` pin blocks GHSA-8qvm-5x2c-j2w7 / GHSA-7gcm-g887-7qv7 | Accepted: only trusted Steam data deserialized | ✅ |
+| R2 | 🟩 | `protobuf<4` pin blocks GHSA-8qvm-5x2c-j2w7 / GHSA-7gcm-g887-7qv7 | Resolved: `steam` and `protobuf` removed (native backend only) | ✅ |
 | R3 | 🟧 | Card-drop scraping depends on a short-lived community cookie | Auto browser-cookie recovery; session verify | ✅ |
 | R4 | 🟩 | Browser regressions across the web UI | Playwright runs against the built frontend and local API in CI | ✅ |
 | R5 | 🟩 | `logs/` accumulates per-run artifacts (`runs/`, checkpoints, reports) with no retention policy beyond DetailedLogger caps | Periodic manual cleanup; candidate for a small janitor on startup | ⬜ |

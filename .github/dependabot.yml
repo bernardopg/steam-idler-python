@@ -15,10 +15,6 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-    ignore:
-      # Held below 4 by steam[client] 1.4.x (see pyproject.toml).
-      - dependency-name: "protobuf"
-        update-types: ["version-update:semver-major"]
     groups:
       python-minor-patch:
         update-types: ["minor", "patch"]

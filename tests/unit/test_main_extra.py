@@ -596,8 +596,9 @@ class TestRecoverSessionViaBrowser:
         mock_load = MagicMock(return_value={"steamLoginSecure": "token"})
         monkeypatch.setattr("steam_idle_bot.steam.browser_cookies.load_community_cookies", mock_load)
         monkeypatch.setattr(
-            "steam_idle_bot.steam.client.SteamClientWrapper._build_web_session_from_cookies",
-            staticmethod(lambda cookies: {"built": True}),
+            main_module,
+            "build_web_session_from_cookies",
+            (lambda cookies: {"built": True}),
         )
         gm = DummyGameManager()
         bot = make_bot()
@@ -615,8 +616,9 @@ class TestRecoverSessionViaBrowser:
         mock_load = MagicMock(return_value=cookies)
         monkeypatch.setattr("steam_idle_bot.steam.browser_cookies.load_community_cookies", mock_load)
         monkeypatch.setattr(
-            "steam_idle_bot.steam.client.SteamClientWrapper._build_web_session_from_cookies",
-            staticmethod(lambda recovered: {"built_from": recovered}),
+            main_module,
+            "build_web_session_from_cookies",
+            (lambda recovered: {"built_from": recovered}),
         )
 
         settings = make_settings(steam_web_cookies={}, max_games_to_idle=2, duration_minutes=1)
@@ -637,8 +639,9 @@ class TestRecoverSessionViaBrowser:
     def test_handles_build_failure(self, monkeypatch):
         monkeypatch.setattr("steam_idle_bot.steam.browser_cookies.load_community_cookies", MagicMock(return_value={"token": "val"}))
         monkeypatch.setattr(
-            "steam_idle_bot.steam.client.SteamClientWrapper._build_web_session_from_cookies",
-            staticmethod(lambda cookies: (_ for _ in ()).throw(RuntimeError("build fail"))),
+            main_module,
+            "build_web_session_from_cookies",
+            (lambda cookies: (_ for _ in ()).throw(RuntimeError("build fail"))),
         )
         bot = make_bot()
         assert bot._recover_session_via_browser("123") is False
@@ -650,21 +653,21 @@ class TestRecoverSessionViaBrowser:
 
 
 class TestSwitchToSteamUtility:
-    def test_returns_false_when_not_python_backend(self):
+    def test_returns_false_when_not_native_backend(self):
         bot = make_bot()
         bot.settings = make_settings(idling_backend="steam_utility")
         assert bot._switch_to_steam_utility("reason") is False
 
-    def test_returns_false_when_not_steam_client_wrapper(self):
+    def test_returns_false_when_not_native_client(self):
         bot = make_bot()
         bot.client = MagicMock(spec=[])
         assert bot._switch_to_steam_utility("reason") is False
 
     def test_switches_successfully(self, monkeypatch):
-        from steam_idle_bot.steam.client import SteamClientWrapper
+        from steam_idle_bot.steam.native import NativeSteamClient
 
-        settings = make_settings(idling_backend="python")
-        client = SteamClientWrapper(settings)
+        settings = make_settings(idling_backend="native")
+        client = NativeSteamClient(settings)
         bot = make_bot(settings=settings, client=client)
 
         fallback = MagicMock()
@@ -677,10 +680,10 @@ class TestSwitchToSteamUtility:
             assert bot.client is fallback
 
     def test_fallback_init_fails(self, monkeypatch):
-        from steam_idle_bot.steam.client import SteamClientWrapper
+        from steam_idle_bot.steam.native import NativeSteamClient
 
-        settings = make_settings(idling_backend="python")
-        client = SteamClientWrapper(settings)
+        settings = make_settings(idling_backend="native")
+        client = NativeSteamClient(settings)
         bot = make_bot(settings=settings, client=client)
 
         fallback = MagicMock()
@@ -690,10 +693,10 @@ class TestSwitchToSteamUtility:
             assert bot._switch_to_steam_utility("reason") is False
 
     def test_fallback_login_fails(self, monkeypatch):
-        from steam_idle_bot.steam.client import SteamClientWrapper
+        from steam_idle_bot.steam.native import NativeSteamClient
 
-        settings = make_settings(idling_backend="python")
-        client = SteamClientWrapper(settings)
+        settings = make_settings(idling_backend="native")
+        client = NativeSteamClient(settings)
         bot = make_bot(settings=settings, client=client)
 
         fallback = MagicMock()
@@ -704,10 +707,10 @@ class TestSwitchToSteamUtility:
             assert bot._switch_to_steam_utility("reason") is False
 
     def test_fallback_start_idling_fails(self, monkeypatch):
-        from steam_idle_bot.steam.client import SteamClientWrapper
+        from steam_idle_bot.steam.native import NativeSteamClient
 
-        settings = make_settings(idling_backend="python")
-        client = SteamClientWrapper(settings)
+        settings = make_settings(idling_backend="native")
+        client = NativeSteamClient(settings)
         bot = make_bot(settings=settings, client=client)
 
         fallback = MagicMock()
@@ -946,11 +949,11 @@ class TestStopAppIds:
 
 
 class TestBuildSteamClient:
-    def test_python_backend(self):
-        from steam_idle_bot.steam.client import SteamClientWrapper
+    def test_native_backend(self):
+        from steam_idle_bot.steam.native import NativeSteamClient
 
-        client = build_steam_client(make_settings(idling_backend="python"))
-        assert isinstance(client, SteamClientWrapper)
+        client = build_steam_client(make_settings(idling_backend="native"))
+        assert isinstance(client, NativeSteamClient)
 
     def test_steam_utility_backend(self):
         from steam_idle_bot.steam.steam_utility import SteamUtilityIdleClient
@@ -961,7 +964,7 @@ class TestBuildSteamClient:
     def test_override_backend(self):
         from steam_idle_bot.steam.steam_utility import SteamUtilityIdleClient
 
-        client = build_steam_client(make_settings(idling_backend="python"), backend="steam_utility")
+        client = build_steam_client(make_settings(idling_backend="native"), backend="steam_utility")
         assert isinstance(client, SteamUtilityIdleClient)
 
 
@@ -1135,7 +1138,7 @@ def test_main_loop_failed_reconnect_switches_backend() -> None:
     client.sleep = stop_after_reconnect
     bot._main_loop([570], steam_id="123")
 
-    switched.assert_called_once_with("reconnect failure on python backend", games=[570])
+    switched.assert_called_once_with("reconnect failure on native backend", games=[570])
     bot._resolve_active_steam_id.assert_called_once()
 
 
@@ -1247,8 +1250,9 @@ def test_get_web_session_omits_empty_cookie_argument() -> None:
 def test_browser_recovery_survives_cookie_persistence_failure(monkeypatch) -> None:
     monkeypatch.setattr("steam_idle_bot.steam.browser_cookies.load_community_cookies", lambda *_: {"token": "value"})
     monkeypatch.setattr(
-        "steam_idle_bot.steam.client.SteamClientWrapper._build_web_session_from_cookies",
-        staticmethod(lambda cookies: {"built": cookies}),
+        main_module,
+        "build_web_session_from_cookies",
+        (lambda cookies: {"built": cookies}),
     )
     bot = make_bot()
     bot._persist_recovered_web_cookies = MagicMock(side_effect=OSError("read-only"))

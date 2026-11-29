@@ -6,7 +6,18 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** the legacy `python` idling backend (`SteamClientWrapper`, `steam_idle_bot/steam/client.py`) and its dependencies: `steam[client]`, `protobuf`, `gevent`, `gevent-eventemitter`, `greenlet`, `zope.event`, `zope.interface`, `vdf`, `six`, `cachetools` and `cffi`/`pycparser`.
+  - `IDLING_BACKEND=python` in `.env` or saved web settings keeps working: it is read as `native` and logs a warning. Saving settings from the web UI rewrites it as `native`.
+  - `steam_idle_bot.SteamClientWrapper` still imports, as a deprecated alias of `NativeSteamClient`.
+
+
 ### Changed
+
+
+- `native` is now the default idling backend. It still falls back to `steam_utility` when it cannot log in or idle.
+- The cookie-to-`requests.Session` helper moved to `steam_idle_bot/steam/web_session.py` (`build_web_session_from_cookies`).
 
 - Updated Python and frontend dependencies, including FastAPI 0.165.2, httpx2 2.18.0 and Vite 8.4.1.
 - Updated CI and release toolchains to Node.js 26.14.0, npm 12.2.3 and uv 0.13.13, plus newer setup-uv, setup-node and action-gh-release pins.
@@ -18,6 +29,11 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - Steam Guard keeps a new prompt when it arrives before the previous HTTP response, and keeps keyboard focus inside the dialog. A prompt cleared in another tab can be dismissed when the API returns 409.
 - The closed mobile menu leaves the tab order and restores focus when dismissed.
 - Dashboard durations round across hour boundaries. Maintenance accepts decimal App IDs, removes duplicates and checks the API's batch limit.
+
+### Security
+
+- The protobuf advisories GHSA-8qvm-5x2c-j2w7 and GHSA-7gcm-g887-7qv7 no longer apply: protobuf is no longer installed. CI runs `pip-audit` with no ignored advisories, and Dependabot no longer holds protobuf back.
+- Native codec hardening: truncated packed fields raise `ProtobufDecodeError` instead of `struct.error`, and nested `Multi` packets are dropped instead of recursing without bound. Fuzz-style tests cover random and mutated buffers against every message schema.
 
 ## [1.1.2] - 2026-11-29
 

@@ -43,7 +43,7 @@ def test_is_steam_running_unknown_without_proc(tmp_path):
 
 def test_preflight_skips_non_steam_utility_backend(tmp_path):
     proc = _make_proc(tmp_path, {10: "bash"})
-    assert preflight_warnings("python", env={}, proc_root=proc) == []
+    assert preflight_warnings("native", env={}, proc_root=proc) == []
 
 
 def test_preflight_warns_when_steam_down_and_headless(tmp_path):

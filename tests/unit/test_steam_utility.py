@@ -172,8 +172,8 @@ def test_get_web_session_uses_configured_cookies(monkeypatch):
     client = SteamUtilityIdleClient(make_settings(), bridge=bridge)
 
     monkeypatch.setattr(
-        "steam_idle_bot.steam.client.SteamClientWrapper._build_web_session_from_cookies",
-        staticmethod(lambda cookies: {"cookies": cookies}),
+        "steam_idle_bot.steam.web_session.build_web_session_from_cookies",
+        lambda cookies: {"cookies": cookies},
     )
 
     session = client.get_web_session(cookies={"sessionid": "abc"})

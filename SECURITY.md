@@ -40,14 +40,12 @@ Do not expose the port to a network or the internet (port-forwarding, `0.0.0.0` 
 
 ## Known / accepted advisories
 
-The `steam[client]` library (1.4.x) hard-requires `protobuf>=3.0,<4`. The protobuf
-DoS advisories **GHSA-8qvm-5x2c-j2w7** and **GHSA-7gcm-g887-7qv7** are only patched in
-protobuf `4.25.8` / `5.29.6`, which that library forbids — so they cannot be resolved
-while the legacy `python` backend is installed. The `native` backend does not use
-protobuf at all (it ships its own minimal codec), so it is the path to dropping both. They are accepted as **tolerable risk**: the bot only
-deserializes protobuf/JSON from authenticated Steam servers over TLS, so the
-denial-of-service vectors require untrusted input that never reaches it. The pin
-rationale is documented in `pyproject.toml`.
+There are none. Earlier releases accepted the protobuf DoS advisories
+**GHSA-8qvm-5x2c-j2w7** and **GHSA-7gcm-g887-7qv7**, because the legacy `steam[client]`
+library pinned `protobuf<4`. That library and protobuf were removed: the built-in
+`native` client ships its own minimal codec, which parses only the fields of its fixed
+message schemas (no recursion driven by the data, no groups) and turns every malformed
+buffer into a dropped packet. CI runs `pip-audit` with no ignored advisories.
 
 ---
 

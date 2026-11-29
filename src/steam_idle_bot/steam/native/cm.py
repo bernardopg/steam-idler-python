@@ -46,6 +46,9 @@ logger = logging.getLogger(__name__)
 
 CM_DIRECTORY_URL = "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/"
 _MAX_FRAME_BYTES = 16 * 1024 * 1024
+# Steam bundles plain packets in one Multi; nesting is never legitimate, and
+# unbounded nesting would recurse until RecursionError killed the reader.
+_MAX_MULTI_DEPTH = 2
 _SERVERS_TO_TRY = 5
 _MIN_HEARTBEAT_SECONDS = 5.0
 
@@ -309,13 +312,15 @@ class CMConnection:
         finally:
             self._mark_closed()
 
-    def handle_frame(self, data: bytes) -> None:
+    def handle_frame(self, data: bytes, _depth: int = 0) -> None:
         """Parse one frame (public for tests) and dispatch its packet(s)."""
         try:
             packet = parse_packet(data)
             if packet.emsg == EMsg.Multi:
+                if _depth >= _MAX_MULTI_DEPTH:
+                    raise PacketError("Multi nested too deeply")
                 for inner in unpack_multi(packet.body):
-                    self.handle_frame(inner)
+                    self.handle_frame(inner, _depth + 1)
                 return
         except PacketError as exc:
             logger.warning("Ignoring malformed packet from Steam CM: %s", exc)

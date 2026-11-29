@@ -22,7 +22,7 @@ A maioria dos idlers roda cegamente todos os jogos da biblioteca. Este é **sele
 - 🔐 **Vereditos confiáveis** — antes de confiar numa sessão web da Steam, o bot *verifica se ela está realmente logada*. Uma sessão deslogada/expirada é detectada e reportada, em vez de fazer idle de jogos drenados silenciosamente.
 - 🪄 **Autenticação auto-recuperável** — se os cookies configurados não forem uma sessão community válida, ele puxa uma nova de um navegador onde você já está logado na Steam.
 - 🖥️ **Saída legível no terminal** — um painel ao vivo com nomes dos jogos, cartas restantes e tempo de idle, além de um relatório completo ao parar.
-- 🔁 **Três backends** — `native` (cliente Steam embutido com o login moderno: Steam Guard uma vez, depois sessão salva), o cliente `python` legado ou delegação a uma instalação local do `steam-utility`, com fallback automático.
+- 🔁 **Dois backends** — `native` (cliente Steam embutido com o login moderno: Steam Guard uma vez, depois sessão salva) ou delegação a uma instalação local do `steam-utility`, com fallback automático.
 - 🔄 **Rotação durante a sessão** — snapshots de inventário podem provar que um jogo dropou todas as cartas conhecidas antes das páginas de emblemas atualizarem, então o próximo refresh troca o slot.
 - ⚡ **Moderno e testado** — gerenciado por `uv`, ambientes reproduzíveis, suíte de testes completa e checagem de tipos.
 
@@ -63,7 +63,7 @@ A maioria dos idlers roda cegamente todos os jogos da biblioteca. Este é **sele
    ./run.sh          # terminal
    ```
 
-   Digite o código Steam Guard se solicitado (backends `native` e `python`). Com o `native`, isso acontece uma vez por máquina.
+   Digite o código Steam Guard se solicitado (backend `native`). Isso acontece uma vez por máquina.
 
 > 💡 **Pegue uma chave de API.** Uma [chave Steam Web API](https://steamcommunity.com/dev/apikey) gratuita habilita a sincronização automática da biblioteca e o filtro por emblemas. Sem ela, o bot usa sua lista manual em `GAME_APP_IDS`.
 
@@ -100,7 +100,7 @@ As configurações vêm de variáveis de ambiente e do arquivo `.env` (copie o `
 
 | Variável | Descrição | Padrão |
 | --- | --- | --- |
-| `IDLING_BACKEND` | `native` (cliente Steam embutido, recomendado), `python` (biblioteca `steam` legada) ou `steam_utility` (delega a uma instalação local). | `python` |
+| `IDLING_BACKEND` | `native` (cliente Steam embutido) ou `steam_utility` (delega a uma instalação local). | `native` |
 | `NATIVE_SESSION_PATH` | Onde o `native` guarda o refresh token da Steam (gravado com `0600`). Apague para forçar novo login com senha + Steam Guard. | `.cache/steam_native_session.json` |
 | `STEAM_UTILITY_PATH` | Caminho de um checkout local do `steam-utility-multiplataform` (autodescoberto em diretórios irmãos se vazio). | _(auto)_ |
 
@@ -110,9 +110,9 @@ O **`native`** fala direto com a Steam por um WebSocket TLS, sem dependências a
 - **Sessão web:** gera a própria sessão do `steamcommunity.com` a partir do login, então o filtro de drops não depende de cookies do navegador. Em execuções longas, renova essa sessão a cada 6 horas.
 - **Outras sessões:** se você abrir um jogo em outro PC, a Steam pausa o tempo de jogo do bot. O bot registra isso no log, **não** derruba o seu jogo e retoma o idle quando você fecha o jogo.
 
-O backend `python` usa a biblioteca `steam`, sem manutenção (último release em 2022, trava o protobuf 3). Ainda funciona, mas o `native` o substitui.
+O antigo backend `python` (biblioteca `steam`, sem manutenção, que travava o protobuf 3) foi removido em favor do `native`. Um `IDLING_BACKEND=python` existente continua funcionando: é lido como `native`, com um aviso.
 
-Se o backend `native` ou `python` falhar ao iniciar, logar, começar ou reconectar, o bot **cai automaticamente** para o backend `steam_utility` (quando instalado).
+Se o backend `native` falhar ao iniciar, logar, começar ou reconectar, o bot **cai automaticamente** para o backend `steam_utility` (quando instalado).
 
 ### Autenticação & cookies
 
