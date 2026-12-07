@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-07
+
 ### Removed
 
 - **Breaking:** the legacy `python` idling backend (`SteamClientWrapper`, `steam_idle_bot/steam/client.py`) and its dependencies: `steam[client]`, `protobuf`, `gevent`, `gevent-eventemitter`, `greenlet`, `zope.event`, `zope.interface`, `vdf`, `six`, `cachetools` and `cffi`/`pycparser`.
@@ -35,6 +37,13 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 - The protobuf advisories GHSA-8qvm-5x2c-j2w7 and GHSA-7gcm-g887-7qv7 no longer apply: protobuf is no longer installed. CI runs `pip-audit` with no ignored advisories, and Dependabot no longer holds protobuf back.
 - Native codec hardening: truncated packed fields raise `ProtobufDecodeError` instead of `struct.error`, and nested `Multi` packets are dropped instead of recursing without bound. Fuzz-style tests cover random and mutated buffers against every message schema.
+
+### Included pull requests
+
+- [#76](https://github.com/bernardopg/steam-idler-python/pull/76) refreshed dependencies and fixed web UI regressions ([`6a7edfd`](https://github.com/bernardopg/steam-idler-python/commit/6a7edfd)).
+- [#77](https://github.com/bernardopg/steam-idler-python/pull/77) completed the native backend migration ([`940b9bd`](https://github.com/bernardopg/steam-idler-python/commit/940b9bd)).
+
+[All commits and file changes since v1.1.2](https://github.com/bernardopg/steam-idler-python/compare/v1.1.2...v2.0.0)
 
 ## [1.1.2] - 2026-11-29
 
