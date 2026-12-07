@@ -16,7 +16,7 @@ in [`CHANGELOG.md`](CHANGELOG.md).
 | **Effort** | `S` ≤½ day · `M` 1–3 days · `L` > 3 days |
 | **Priority** | `P0` now · `P1` next · `P2` soon · `P3` later — derived from impact ÷ effort |
 
-**Definition of Done:** code + tests green (`ruff` · `mypy` · `pytest` across 3.12–3.14),
+**Definition of Done:** code + tests green (`ruff` · `mypy` · `pytest` across 3.12–3.15),
 docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `main`.
 
 **Cadence:** ~1-week sprints. Each closed sprint ships as a PR; backlog re-groomed at close.
@@ -97,10 +97,10 @@ docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `ma
 ### EPIC D — UX (terminal & GUI)
 | ID | Type | Item | Impact | Effort | Priority | Status |
 |----|------|------|:------:|:------:|:--------:|:------:|
-| D1 | 🧱 | Split `gui.py` (1 359 lines, 93% covered) into view/controller modules | 🟧 | M | P2 | ⬜ |
+| D1 | 🧱 | Replace the Tkinter GUI with the web UI | 🟧 | M | — | ✅ |
 | D2 | ✨ | Live in-place terminal panel via `rich.live.Live` writing to `/dev/tty` (survives the run.sh FIFO redirect; falls back to periodic reprint when no TTY) | 🟩 | M | P3 | ⬜ |
 | D3 | ✨ | GUI: per-game drop progress bars + ETA | 🟩 | M | P3 | 🧊 |
-| D4 | 🧱 | Default `LOG_FILE` (`steam_card_idler.log`) should live under `logs/`, not the repo root | 🟩 | S | P2 | ⬜ |
+| D4 | 🧱 | Keep default run logs under `logs/` | 🟩 | S | — | ✅ |
 
 ### EPIC E — Observability & reporting
 | ID | Type | Item | Impact | Effort | Priority | Status |
@@ -111,9 +111,9 @@ docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `ma
 ### EPIC F — Packaging & distribution
 | ID | Type | Item | Impact | Effort | Priority | Status |
 |----|------|------|:------:|:------:|:--------:|:------:|
-| F1 | ✨ | Publish to PyPI (`pipx install steam-idle-bot`) — packaging metadata + entry point shipped in Sprint 6; remaining: release workflow + first upload | 🟥 | S | P1 | 🟡 |
+| F1 | ✨ | Publish to PyPI (`pipx install steam-idle-bot`) · [v1.1.2](https://pypi.org/project/steam-idle-bot/1.1.2/) | 🟥 | S | — | ✅ |
 | F2 | ✨ | Official Docker image + compose for headless 24/7 idling | 🟧 | M | P2 | ⬜ |
-| F3 | 📚 | Release automation (tagged builds, changelog extraction) | 🟧 | S | P2 | ⬜ |
+| F3 | 📚 | Release automation (tagged builds, changelog extraction) | 🟧 | S | — | ✅ |
 
 ### EPIC G — Quality & testing
 | ID | Type | Item | Impact | Effort | Priority | Status |
@@ -145,15 +145,15 @@ docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `ma
 | R1 | 🟧 | steam-utility reconciliation is Linux-only (`/proc`) | No-op elsewhere; tracked as C2 | ⬜ |
 | R2 | 🟩 | `protobuf<4` pin blocks GHSA-8qvm-5x2c-j2w7 / GHSA-7gcm-g887-7qv7 | Accepted: only trusted Steam data deserialized | ✅ |
 | R3 | 🟧 | Card-drop scraping depends on a short-lived community cookie | Auto browser-cookie recovery; session verify | ✅ |
-| R4 | 🟩 | ~~GUI is largely untested~~ GUI now at 93% coverage (171 tests); remaining risk is the 1 359-line monolith | Tracked as D1 | ✅ |
+| R4 | 🟩 | Browser regressions across the web UI | Playwright runs against the built frontend and local API in CI | ✅ |
 | R5 | 🟩 | `logs/` accumulates per-run artifacts (`runs/`, checkpoints, reports) with no retention policy beyond DetailedLogger caps | Periodic manual cleanup; candidate for a small janitor on startup | ⬜ |
 
 ---
 
-## 📌 Next sprint candidate (groomed 2026-07-03)
+## 📌 Next sprint candidates (reviewed 2026-12-07)
 
-Top of queue by impact ÷ effort: **F1 finish** (release workflow + first PyPI upload),
-**C3** (backend conformance tests — `protocol.py` already exists, only the suite is missing),
-**H2** (redact logger dumps), **I2** (troubleshooting matrix), **D4** (default log into `logs/`).
-Next after that: **B1** (weekly drop-gate planner — highest-impact open feature) and **D1**
-(split `gui.py`).
+- **C3** — add a backend conformance suite for the existing `IdleBackend` protocol.
+- **H2** — complete redaction of account data in the detailed JSON logs.
+- **I2** — extend the existing troubleshooting guide with an explicit symptom/cause/action matrix.
+- **B1** — model the weekly drop and playtime gate.
+- **H3/R2 follow-up** — finish reviewing the native-only migration and verify login, reconnect and Steam Guard before removing the legacy Steam client and its protobuf constraint.

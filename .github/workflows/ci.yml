@@ -15,6 +15,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UV_VERSION: "0.13.13"
+  NPM_VERSION: "12.2.3"
+
 jobs:
   lint-and-test:
     name: Python ${{ matrix.python-version }}
@@ -29,8 +33,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: ${{ env.UV_VERSION }}
           enable-cache: true
           cache-dependency-glob: uv.lock
 
@@ -66,8 +71,9 @@ jobs:
           retention-days: 7
 
   frontend:
-    name: Frontend build
-    runs-on: ubuntu-latest
+    name: Frontend build and browser tests
+    # Match the Ubuntu version supported by Playwright's browser dependencies.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
@@ -77,17 +83,43 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: "26.14.0"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
+
+      - name: Set up npm
+        run: npm install --global "npm@$NPM_VERSION"
+
+      - name: Set up UV
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
 
       - name: Install dependencies
         run: npm ci --no-fund
 
-      - name: Type-check and build
-        run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Type-check, build and run browser tests
+        run: npm run test:e2e
+
+      - name: Upload browser failure traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-test-results
+          path: frontend/test-results/
+          retention-days: 7
 
   audit:
     name: Dependency audit
@@ -98,22 +130,26 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
 
       - name: Audit Python dependencies (pip-audit)
         # protobuf stays <4 because steam[client] 1.4.x requires it; its two
         # DoS advisories are accepted (see the note in pyproject.toml).
         run: |
           uv export --locked --format requirements-txt --no-hashes --all-groups --no-emit-project > requirements-audit.txt
-          uvx pip-audit -r requirements-audit.txt --no-deps --disable-pip --progress-spinner off \
+          uvx pip-audit@2.10.1 -r requirements-audit.txt --no-deps --disable-pip --progress-spinner off \
             --ignore-vuln PYSEC-2026-1805 \
             --ignore-vuln PYSEC-2026-1806
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: "26.14.0"
 
+      - name: Set up npm
+        run: npm install --global "npm@$NPM_VERSION"
       - name: Audit frontend dependencies (npm audit)
         working-directory: frontend
         run: npm audit --audit-level=moderate

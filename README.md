@@ -146,6 +146,17 @@ required values are `USERNAME` and `PASSWORD`; everything else has sane defaults
 Contributions welcome in both languages. Run `uv run ruff check . && uv run mypy src && uv run pytest -q`
 before opening a PR. See the developer guides:
 [🇺🇸 English](docs/en/README.md#-developer-guide) · [🇧🇷 Português](docs/pt-br/README.md#-guia-do-desenvolvedor).
+For browser tests, run this from the repository root with Node.js, npm and uv installed:
+
+```sh
+cd frontend
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright builds the UI and starts the local API in a temporary directory. Browser tests use synthetic settings and simulated Steam events.
+
 The prioritized roadmap lives in **[BACKLOG.md](BACKLOG.md)**.
 
 ## License

@@ -12,9 +12,7 @@ exponential backoff, live status-panel reprint every refresh, CI gates (ruff che
 format + mypy + `--cov-fail-under=85` + pytest-timeout), PyPI packaging groundwork
 (hatchling + `steam-idle-bot` entry point), bounded `DetailedLogger` outputs.
 
-Next up (see BACKLOG §📌): finish **F1** (PyPI release workflow), **C3** (backend
-conformance tests), **H2** (logger redaction), **I2** (troubleshooting matrix), **D4**
-(default log path under `logs/`).
+See the [current sprint candidates](BACKLOG.md#-next-sprint-candidates-reviewed-2026-12-07) in the backlog.
 
 ## Completed: GUI/Terminal Parity
 

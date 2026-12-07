@@ -320,7 +320,12 @@ class TestApi:
     def test_settings_unconfigured(self, client: TestClient, hermetic_env):
         response = client.get("/api/settings")
         assert response.status_code == 200
-        assert response.json() == {"configured": False, "settings": None}
+        data = response.json()
+        assert data["configured"] is False
+        defaults = Settings.model_construct(username="", password="").model_dump()
+        defaults.update(steam_api_key="", steam_web_cookies="")
+        assert data["settings"] is None
+        assert data["defaults"] == defaults
 
     def test_settings_save_and_mask(self, client: TestClient, hermetic_env):
         payload = {"username": "someone", "password": "secret", "game_app_ids": "570, 730"}

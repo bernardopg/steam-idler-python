@@ -62,7 +62,7 @@ export function errorMessage(exc: unknown): string {
 }
 
 export const api = {
-  getSettings: () => request<{ configured: boolean; settings: SettingsDTO | null }>('/api/settings'),
+  getSettings: () => request<{ configured: boolean; settings: SettingsDTO | null; defaults?: SettingsDTO }>('/api/settings'),
   putSettings: (settings: SettingsDTO) =>
     request<{ saved: boolean; path: string }>('/api/settings', { method: 'PUT', body: JSON.stringify(settings) }),
   startBot: (dryRun: boolean) =>
@@ -91,7 +91,7 @@ const initialState: BotState = {
 }
 
 /** Live bot state over a self-reconnecting WebSocket (exponential backoff). */
-export function useBot(): BotState & { clearLogs: () => void; dismissAuth: () => void } {
+export function useBot(): BotState & { clearLogs: () => void; dismissAuth: (request: AuthRequest) => void } {
   const [state, setState] = useState<BotState>(initialState)
   const socketRef = useRef<WebSocket | null>(null)
   const logIdRef = useRef(0)
@@ -109,18 +109,16 @@ export function useBot(): BotState & { clearLogs: () => void; dismissAuth: () =>
       const socket = new WebSocket(`${protocol}://${window.location.host}/api/ws`)
       socketRef.current = socket
 
-      socket.onopen = () => {
-        retryDelay = RECONNECT_MIN_MS
-        setState((s) => ({ ...s, connected: true }))
-      }
-
       socket.onmessage = (message) => {
+        if (disposed) return
         const event = JSON.parse(message.data)
+        if (event.type === 'init') retryDelay = RECONNECT_MIN_MS
         setState((s) => {
           switch (event.type) {
             case 'init':
               return {
                 ...s,
+                connected: true,
                 snapshot: event.snapshot,
                 logs: (event.logs ?? []).map((log: { level: string; line: string }) => toLogLine(log.level, log.line)),
                 report: event.report ?? '',
@@ -147,8 +145,8 @@ export function useBot(): BotState & { clearLogs: () => void; dismissAuth: () =>
       }
 
       socket.onclose = () => {
-        setState((s) => ({ ...s, connected: false }))
         if (disposed) return
+        setState((s) => ({ ...s, connected: false }))
         retryTimer = window.setTimeout(connect, retryDelay)
         retryDelay = Math.min(retryDelay * 2, RECONNECT_MAX_MS)
       }
@@ -165,6 +163,6 @@ export function useBot(): BotState & { clearLogs: () => void; dismissAuth: () =>
   return {
     ...state,
     clearLogs: () => setState((s) => ({ ...s, logs: [] })),
-    dismissAuth: () => setState((s) => ({ ...s, authRequest: null })),
+    dismissAuth: (request) => setState((s) => s.authRequest === request ? { ...s, authRequest: null } : s),
   }
 }

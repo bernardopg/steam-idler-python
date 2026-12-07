@@ -13,15 +13,16 @@ const statusLabel: Record<Snapshot['status'], { text: string; tone: 'default' | 
 }
 
 function formatMinutes(minutes: number): string {
-  if (minutes < 60) return `${Math.round(minutes)} min`
-  const hours = Math.floor(minutes / 60)
-  return `${hours}h ${Math.round(minutes % 60)}min`
+  const rounded = Math.round(minutes)
+  if (rounded < 60) return `${rounded} min`
+  return `${Math.floor(rounded / 60)}h ${rounded % 60}min`
 }
 
 function parseAppIds(raw: string): number[] | null {
   const parts = raw.split(/[\s,;]+/).filter(Boolean)
-  const ids = parts.map(Number)
-  return parts.length > 0 && ids.every((id) => Number.isInteger(id) && id > 0) ? ids : null
+  if (!parts.every((part) => /^\d+$/.test(part))) return null
+  const ids = [...new Set(parts.map(Number))]
+  return ids.length > 0 && ids.length <= 64 && ids.every((id) => Number.isSafeInteger(id) && id > 0) ? ids : null
 }
 
 interface DashboardProps {
@@ -162,7 +163,7 @@ function StopAppIdsPanel({ disabled }: { disabled: boolean }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!appIds) return
+    if (disabled || busy || !appIds) return
     setBusy(true)
     setResult(null)
     try {
@@ -210,7 +211,7 @@ function StopAppIdsPanel({ disabled }: { disabled: boolean }) {
           >
             {busy ? 'Parando…' : 'Parar processos'}
           </button>
-          {raw.trim() !== '' && !appIds && <span className="text-xs text-err">Use números separados por vírgula.</span>}
+          {raw.trim() !== '' && !appIds && <span className="text-xs text-err">Informe até 64 App IDs válidos, separados por vírgula.</span>}
         </div>
         {result && (
           <p className={`text-sm ${result.tone === 'ok' ? 'text-em-bright' : 'text-err'}`} role="status">
