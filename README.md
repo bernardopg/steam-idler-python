@@ -29,7 +29,7 @@ Most idlers blindly run every game forever. Steam Idle Bot is **accurate and sel
 | 🧠 **Learns over time** | Persistent no-drop caches record fully-farmed games; short-lived positive caches avoid re-scraping active games every refresh. |
 | 🔐 **Accurate by design** | Verifies the Steam web session is *genuinely* logged in before trusting it; auto-recovers a valid session from a browser you're signed into. |
 | 🖥️ **Readable output** | Live panel of game names, cards remaining and idle time; structured session report + optional JSON/Markdown checkpoints. |
-| 🔁 **Three backends, one interface** | `native` Steam client (modern login, Steam Guard once, self-renewing web session), the legacy `python` client, **or** a local `steam-utility` install — with transparent fallback if one fails. |
+| 🔁 **Two backends, one interface** | A built-in `native` Steam client (modern login, Steam Guard once, self-renewing web session, no unmaintained dependencies) **or** a local `steam-utility` install — with transparent fallback if `native` fails. |
 | 🔄 **Rotates when cards drain** | Inventory snapshots can prove a game dropped all known remaining cards before badge pages catch up, so refreshes can replace it mid-session. |
 | ⚡ **Modern & tested** | `uv`-managed, fully typed, 670+ tests across Python 3.12–3.15. |
 
@@ -108,7 +108,7 @@ required values are `USERNAME` and `PASSWORD`; everything else has sane defaults
 | Key | Default | Purpose |
 |-----|---------|---------|
 | `STEAM_API_KEY` | — | Library sync + badge filtering *(recommended)* |
-| `IDLING_BACKEND` | `python` | `native` (recommended), `python` or `steam_utility` |
+| `IDLING_BACKEND` | `native` | `native` or `steam_utility` (the removed `python` value is read as `native`) |
 | `MAX_GAMES_TO_IDLE` | `30` | Cap (Steam hard limit: 32) |
 | `REFRESH_INTERVAL_SECONDS` | `600` | How often the selection pipeline re-runs |
 | `CHECKPOINT_MINUTES` | `0` | Write JSON/MD checkpoints every N min (0 = off) |

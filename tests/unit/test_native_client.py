@@ -200,7 +200,7 @@ def test_try_another_cm_retries_then_gives_up(tmp_path):
 
     stubborn = FakeSteam(logon_results=[m.EResult.ServiceUnavailable] * 3)
     client = make_client(tmp_path, stubborn)
-    assert client.login() is False  # connection-level failure is reported as False, like the python backend
+    assert client.login() is False
 
 
 def test_banned_account_logon_is_fatal(tmp_path):

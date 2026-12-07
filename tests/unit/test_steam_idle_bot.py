@@ -8,8 +8,8 @@ from typing import Any, cast
 
 from steam_idle_bot.config.settings import Settings
 from steam_idle_bot.main import SteamIdleBot
-from steam_idle_bot.steam.client import SteamClientWrapper
 from steam_idle_bot.steam.games import GameManager
+from steam_idle_bot.steam.native import NativeSteamClient
 
 
 def make_settings(**overrides: Any) -> Settings:
@@ -107,7 +107,7 @@ def test_run_normal_mode_starts_idling_and_enters_main_loop(monkeypatch):
     games_sequence = deque([[220, 333]])
     manager = FakeGameManager(games_sequence)
 
-    bot.client = cast(SteamClientWrapper, client)
+    bot.client = cast(NativeSteamClient, client)
     bot.game_manager = cast(GameManager, manager)
 
     captured_games: list[list[int]] = []
@@ -135,7 +135,7 @@ def test_run_normal_mode_uses_fallback_steam_id_when_client_missing(monkeypatch)
     games_sequence = deque([[220]])
     manager = FakeGameManager(games_sequence, fallback_steam_id="76561198000000000")
 
-    bot.client = cast(SteamClientWrapper, client)
+    bot.client = cast(NativeSteamClient, client)
     bot.game_manager = cast(GameManager, manager)
 
     captured_games: list[list[int]] = []
@@ -156,7 +156,7 @@ def test_main_loop_handles_keyboard_interrupt(monkeypatch):
     bot = SteamIdleBot(settings, console_output=False)
 
     client = FakeClient()
-    bot.client = cast(SteamClientWrapper, client)
+    bot.client = cast(NativeSteamClient, client)
     bot.game_manager = cast(FakeGameManager, FakeGameManager(deque()))
 
     def raising_sleep(seconds: float) -> None:
@@ -175,7 +175,7 @@ def test_main_loop_recovers_from_generic_error(monkeypatch):
     bot = SteamIdleBot(settings, console_output=False)
 
     client = FakeClient()
-    bot.client = cast(SteamClientWrapper, client)
+    bot.client = cast(NativeSteamClient, client)
     bot.game_manager = cast(FakeGameManager, FakeGameManager(deque()))
 
     call_count = {"n": 0}
@@ -200,7 +200,7 @@ def test_stop_sets_event_and_stops_idling():
     bot = SteamIdleBot(settings, console_output=False)
 
     client = FakeClient()
-    bot.client = cast(SteamClientWrapper, client)
+    bot.client = cast(NativeSteamClient, client)
 
     bot._stop_event.clear()
     assert not bot._stop_event.is_set()
@@ -216,7 +216,7 @@ def test_stop_is_idempotent():
     bot = SteamIdleBot(settings, console_output=False)
 
     client = FakeClient()
-    bot.client = cast(SteamClientWrapper, client)
+    bot.client = cast(NativeSteamClient, client)
 
     bot._stop_event.set()
     bot.stop()  # should not raise or re-call stop_idling
@@ -227,7 +227,7 @@ def test_cleanup_sets_stop_event():
     bot = SteamIdleBot(settings, console_output=False)
 
     client = FakeClient()
-    bot.client = cast(SteamClientWrapper, client)
+    bot.client = cast(NativeSteamClient, client)
 
     bot._stop_event.clear()
     bot._cleanup()

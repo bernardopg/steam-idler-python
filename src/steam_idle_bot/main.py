@@ -14,11 +14,11 @@ from typing import Any
 
 from .config.settings import Settings, _quote_env_value, write_private_text
 from .steam.badges import BadgeService
-from .steam.client import SteamClientWrapper
 from .steam.games import GameManager
 from .steam.inventory import InventoryCardDrop, SteamTradingCardInventory
 from .steam.steam_utility import SteamUtilityIdleClient
 from .steam.trading_cards import TradingCardDetector
+from .steam.web_session import build_web_session_from_cookies
 from .utils.exceptions import SteamConnectionError
 from .utils.idle_tracker import IdleTracker
 from .utils.logger import setup_logging
@@ -147,7 +147,7 @@ class SteamIdleBot:
         # Start idling
         if not self.client.start_idling(games):
             if not self._switch_to_steam_utility(
-                "failed to start idling with python backend",
+                "failed to start idling with native backend",
                 games=games,
             ):
                 self.logger.error("Failed to start idling")
@@ -256,7 +256,7 @@ class SteamIdleBot:
                                     steam_id = self._resolve_active_steam_id()
                     else:
                         if self._switch_to_steam_utility(
-                            "reconnect failure on python backend",
+                            "reconnect failure on native backend",
                             games=games,
                         ):
                             steam_id = self._resolve_active_steam_id()
@@ -627,7 +627,7 @@ class SteamIdleBot:
                 )
                 return False
 
-            session = SteamClientWrapper._build_web_session_from_cookies(cookies)
+            session = build_web_session_from_cookies(cookies)
             self.game_manager.set_web_session(session)
             self._inventory_reader = SteamTradingCardInventory(self.settings, session)
             self.settings.steam_web_cookies = cookies
@@ -715,7 +715,7 @@ class SteamIdleBot:
         *,
         games: list[int] | None = None,
     ) -> bool:
-        """Switch from the python/native backend to steam-utility when available."""
+        """Switch from the native backend to steam-utility when available."""
         if self.settings.idling_backend not in _FALLBACK_SOURCE_BACKENDS:
             return False
 
@@ -751,13 +751,13 @@ class SteamIdleBot:
 
 
 # Backends that fall back to steam_utility when they cannot log in or idle.
-_FALLBACK_SOURCE_BACKENDS = ("python", "native")
+_FALLBACK_SOURCE_BACKENDS = ("native",)
 
 
 def _fallback_source_client_types() -> tuple[type[Any], ...]:
     from .steam.native import NativeSteamClient
 
-    return (SteamClientWrapper, NativeSteamClient)
+    return (NativeSteamClient,)
 
 
 def build_steam_client(settings: Settings, backend: str | None = None):
@@ -765,11 +765,9 @@ def build_steam_client(settings: Settings, backend: str | None = None):
     selected_backend = backend or settings.idling_backend
     if selected_backend == "steam_utility":
         return SteamUtilityIdleClient(settings)
-    if selected_backend == "native":
-        from .steam.native import NativeSteamClient
+    from .steam.native import NativeSteamClient
 
-        return NativeSteamClient(settings)
-    return SteamClientWrapper(settings)
+    return NativeSteamClient(settings)
 
 
 def create_parser() -> argparse.ArgumentParser:

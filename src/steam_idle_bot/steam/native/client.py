@@ -1,8 +1,8 @@
-"""``IDLING_BACKEND=native``: a self-contained Steam client for idling.
+"""``IDLING_BACKEND=native`` (default): a self-contained Steam client for idling.
 
-Implements the same duck-typed interface as ``SteamClientWrapper`` and
-``SteamUtilityIdleClient`` without the unmaintained ``steam`` library, gevent
-or protobuf 3:
+The default backend. Implements the duck-typed ``IdleBackend`` interface
+(shared with ``SteamUtilityIdleClient``) without the unmaintained ``steam``
+library, gevent or protobuf:
 
 - login with Steam's current ``IAuthenticationService`` flow, then a refresh
   token stored in ``NATIVE_SESSION_PATH`` (0600), so Steam Guard is asked
@@ -34,6 +34,7 @@ from urllib.parse import quote
 from ...config.settings import Settings
 from ...utils.exceptions import ConfigurationError, SteamAuthenticationError, SteamConnectionError
 from ...utils.redaction import mask_username
+from ..web_session import build_web_session_from_cookies
 from .auth import AuthCodeProvider, authenticate_with_credentials, explain_login_failure
 from .cm import CMConnection
 from .messages import (
@@ -211,15 +212,13 @@ class NativeSteamClient:
         community-valid); falls back to configured ``STEAM_WEB_COOKIES``.
         """
         del username, password
-        from ..client import SteamClientWrapper
-
         minted = self._mint_web_cookies()
         if minted:
             logger.info("Authenticated Steam web session minted from the native login")
-            return SteamClientWrapper._build_web_session_from_cookies(minted)
+            return build_web_session_from_cookies(minted)
         if cookies:
             logger.info("Building authenticated web session from configured browser cookies")
-            return SteamClientWrapper._build_web_session_from_cookies(cookies)
+            return build_web_session_from_cookies(cookies)
         logger.warning("Could not create an authenticated Steam web session")
         return None
 
@@ -228,10 +227,8 @@ class NativeSteamClient:
         minted_at = self._web_session_minted_at
         if minted_at is None or time.time() - minted_at < max_age_seconds:
             return None
-        from ..client import SteamClientWrapper
-
         cookies = self._mint_web_cookies()
-        return SteamClientWrapper._build_web_session_from_cookies(cookies) if cookies else None
+        return build_web_session_from_cookies(cookies) if cookies else None
 
     @property
     def steam_id(self) -> str | None:

@@ -437,9 +437,9 @@ class SteamUtilityIdleClient:
             logger.warning("steam-utility backend cannot derive Steam web cookies automatically; configure STEAM_WEB_COOKIES for badge scraping")
             return None
 
-        from .client import SteamClientWrapper
+        from .web_session import build_web_session_from_cookies
 
-        return SteamClientWrapper._build_web_session_from_cookies(cookies)
+        return build_web_session_from_cookies(cookies)
 
     @property
     def steam_id(self) -> str | None:
@@ -453,7 +453,7 @@ class SteamUtilityIdleClient:
 
     @property
     def client(self) -> None:
-        """Mirror the python backend property for compatibility."""
+        """Expose the bridge through the shared backend interface."""
         return None
 
     def _stop_process(self, app_id: int) -> None:

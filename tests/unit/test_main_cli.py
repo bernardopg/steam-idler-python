@@ -213,7 +213,7 @@ def test_run_normal_mode_uses_failover_when_start_idling_fails(monkeypatch):
 
     bot._run_normal_mode()
 
-    assert switched == [("failed to start idling with python backend", [10, 20])]
+    assert switched == [("failed to start idling with native backend", [10, 20])]
 
 
 def test_main_loop_handles_refresh_and_disconnect(monkeypatch):

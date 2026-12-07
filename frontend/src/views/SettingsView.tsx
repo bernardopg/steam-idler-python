@@ -69,10 +69,10 @@ const GROUPS: GroupSpec[] = [
         key: 'idling_backend',
         label: 'Backend',
         type: 'select',
-        options: ['native', 'python', 'steam_utility'],
-        hint: 'native: cliente Steam embutido (recomendado). python: biblioteca steam legada. steam_utility: usa o Steam instalado.',
+        options: ['native', 'steam_utility'],
+        hint: 'native: cliente Steam embutido (padrão). steam_utility: usa o Steam instalado.',
       },
-      { key: 'steam_utility_path', label: 'Caminho steam-utility', type: 'text', hint: 'Vazio = autodescoberta. Também usado no fallback dos backends native e python.' },
+      { key: 'steam_utility_path', label: 'Caminho steam-utility', type: 'text', hint: 'Vazio = autodescoberta. Também usado no fallback do backend native.' },
       {
         key: 'native_session_path',
         label: 'Sessão do backend native',

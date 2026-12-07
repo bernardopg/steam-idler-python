@@ -45,10 +45,9 @@ Não exponha a porta na rede ou na internet (redirecionamento de porta, bind em 
 
 ## Advisories conhecidos / aceitos
 
-A biblioteca `steam[client]` (1.4.x) exige rigidamente `protobuf>=3.0,<4`. Os advisories
-de DoS do protobuf **GHSA-8qvm-5x2c-j2w7** e **GHSA-7gcm-g887-7qv7** só têm correção no
-protobuf `4.25.8` / `5.29.6`, que essa biblioteca proíbe — então não podem ser resolvidos
-sem abandonar o suporte à Steam. São aceitos como **risco tolerável**: o bot só
-desserializa protobuf/JSON de servidores Steam autenticados via TLS, então os vetores de
-negação de serviço exigem entrada não-confiável que nunca chega até ele. A justificativa
-do pin está documentada no `pyproject.toml`.
+Nenhum. Versões anteriores aceitavam os advisories de DoS do protobuf
+**GHSA-8qvm-5x2c-j2w7** e **GHSA-7gcm-g887-7qv7**, porque a biblioteca legada
+`steam[client]` travava `protobuf<4`. Essa biblioteca e o protobuf foram removidos: o
+cliente `native` embutido usa um codec mínimo próprio, que só interpreta os campos dos
+seus schemas fixos (sem recursão guiada pelos dados, sem groups) e transforma qualquer
+buffer malformado em pacote descartado. O CI roda o `pip-audit` sem advisories ignorados.

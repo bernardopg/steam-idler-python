@@ -7,6 +7,12 @@ messages, so a schema-driven encoder/decoder of ~150 lines covers everything
 needed. Unknown fields are skipped on decode, which keeps the codec tolerant
 of fields Valve adds later.
 
+Hostile input is contained by construction: only fields named in a schema are
+parsed, so nesting depth is bounded by the (static, non-recursive) schema
+tree, never by the data; groups (wire types 3/4) are rejected; and every
+malformed buffer raises ``ProtobufDecodeError`` (never ``struct.error`` or
+``IndexError``), which callers turn into a dropped packet.
+
 A schema maps a field name to ``(field_number, field_type)``. Supported types:
 ``int32``, ``int64``, ``uint32``, ``uint64``, ``bool``, ``enum``, ``fixed32``,
 ``fixed64``, ``float``, ``string``, ``bytes``, a nested ``Schema``, or
@@ -174,9 +180,13 @@ def _unpack_packed(item_type: FieldType, payload: bytes) -> list[Any]:
             raw, pos = _decode_varint(payload, pos)
             values.append(_convert_varint(item_type, raw))
         elif item_type in ("fixed32", "float"):
+            if pos + 4 > len(payload):
+                raise ProtobufDecodeError("truncated packed fixed32")
             values.append(struct.unpack_from("<f" if item_type == "float" else "<I", payload, pos)[0])
             pos += 4
         elif item_type == "fixed64":
+            if pos + 8 > len(payload):
+                raise ProtobufDecodeError("truncated packed fixed64")
             values.append(struct.unpack_from("<Q", payload, pos)[0])
             pos += 8
         else:

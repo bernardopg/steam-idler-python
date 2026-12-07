@@ -135,13 +135,10 @@ jobs:
           version: ${{ env.UV_VERSION }}
 
       - name: Audit Python dependencies (pip-audit)
-        # protobuf stays <4 because steam[client] 1.4.x requires it; its two
-        # DoS advisories are accepted (see the note in pyproject.toml).
+        # No accepted exceptions: every advisory fails the job.
         run: |
           uv export --locked --format requirements-txt --no-hashes --all-groups --no-emit-project > requirements-audit.txt
-          uvx pip-audit@2.10.1 -r requirements-audit.txt --no-deps --disable-pip --progress-spinner off \
-            --ignore-vuln PYSEC-2026-1805 \
-            --ignore-vuln PYSEC-2026-1806
+          uvx pip-audit@2.10.1 -r requirements-audit.txt --no-deps --disable-pip --progress-spinner off
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

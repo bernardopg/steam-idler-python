@@ -80,7 +80,7 @@ USERNAME=foo PASSWORD=bar ./run.sh --dry-run
 | Variável | Nota rápida |
 | --- | --- |
 | `STEAM_API_KEY` | Habilita sincronização da biblioteca + dados de emblemas (recomendado) |
-| `IDLING_BACKEND` | `native` (Steam Guard uma vez, sessão salva), `python` (legado) ou `steam_utility` |
+| `IDLING_BACKEND` | `native` (padrão; Steam Guard uma vez, sessão salva) ou `steam_utility` |
 | `AUTO_BROWSER_COOKIES` | Auto-recupera uma sessão community válida do seu navegador |
 | `MAX_GAMES_TO_IDLE` | Limita jogos simultâneos (limite da Steam: 32) |
 | `LOG_LEVEL` | `INFO` para saída limpa, `DEBUG` para troubleshooting |

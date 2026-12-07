@@ -22,7 +22,7 @@ Most idlers blindly run every game in your library. This one is **selective and 
 - 🔐 **Trustworthy verdicts** — before relying on a Steam web session, the bot *verifies it's actually logged in*. A logged-out/expired session is detected and reported instead of silently idling drained games.
 - 🪄 **Self-healing auth** — if your configured cookies aren't a valid community session, it can pull a fresh one from a browser you're already signed into Steam with.
 - 🖥️ **Readable terminal UI** — a live panel with game names, cards remaining, and idle time, plus a full session report when you stop.
-- 🔁 **Three backends** — `native` (a built-in Steam client with the modern login: Steam Guard once, then a saved session), the legacy `python` client, or delegation to a local `steam-utility` install, with automatic fallback.
+- 🔁 **Two backends** — `native` (a built-in Steam client with the modern login: Steam Guard once, then a saved session) or delegation to a local `steam-utility` install, with automatic fallback.
 - 🔄 **Rotates mid-session** — inventory snapshots can prove a game dropped all known remaining cards before badge pages update, so the next refresh can swap it out.
 - ⚡ **Modern & tested** — `uv`-managed, reproducible environments, full test suite, type-checked.
 
@@ -63,7 +63,7 @@ Most idlers blindly run every game in your library. This one is **selective and 
    ./run.sh          # terminal
    ```
 
-   Enter your Steam Guard code if prompted (`native` and `python` backends). With `native` this happens once per machine.
+   Enter your Steam Guard code if prompted (`native` backend). This happens once per machine.
 
 > 💡 **Get an API key.** A free [Steam Web API key](https://steamcommunity.com/dev/apikey) enables automatic library sync and badge-based drop filtering. Without it, the bot falls back to your manual `GAME_APP_IDS` list.
 
@@ -100,7 +100,7 @@ Settings load from environment variables and a `.env` file (copy `.env.example`)
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `IDLING_BACKEND` | `native` (built-in Steam client, recommended), `python` (legacy `steam` library) or `steam_utility` (delegate to a local install). | `python` |
+| `IDLING_BACKEND` | `native` (built-in Steam client) or `steam_utility` (delegate to a local install). | `native` |
 | `NATIVE_SESSION_PATH` | Where `native` keeps its Steam refresh token (written `0600`). Delete it to force a new password + Steam Guard login. | `.cache/steam_native_session.json` |
 | `STEAM_UTILITY_PATH` | Path to a local `steam-utility-multiplataform` checkout (auto-discovered in sibling dirs if empty). | _(auto)_ |
 
@@ -110,9 +110,9 @@ Settings load from environment variables and a `.env` file (copy `.env.example`)
 - **Web session:** it mints its own `steamcommunity.com` session from the login, so card-drop filtering does not depend on browser cookies. It re-mints that session every 6 hours during long runs.
 - **Other sessions:** if you start a game on another PC, Steam pauses this bot's playtime. The bot logs that, does **not** kick your game, and resumes idling when you close it.
 
-The `python` backend uses the unmaintained `steam` library (last release 2022, pins protobuf 3). It still works, but `native` replaces it.
+The old `python` backend (the unmaintained `steam` library, which pinned protobuf 3) was removed in favour of `native`. An existing `IDLING_BACKEND=python` keeps working: it is read as `native`, with a warning.
 
-If the `native` or `python` backend fails to initialize, log in, start, or reconnect, the bot **automatically falls back** to the `steam_utility` backend (when it is installed).
+If the `native` backend fails to initialize, log in, start, or reconnect, the bot **automatically falls back** to the `steam_utility` backend (when it is installed).
 
 ### Authentication & cookies
 

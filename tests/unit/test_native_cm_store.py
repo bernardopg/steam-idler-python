@@ -257,3 +257,28 @@ def test_refresh_token_problem():
 
     assert refresh_token_problem(make_jwt({"aud": "client", "sub": "abc"})) == "token has no SteamID"
     assert refresh_token_problem(make_jwt({"aud": "client", "sub": "1"})) is None
+
+
+def test_nested_multi_is_dropped_not_recursed(caplog):
+    from steam_idle_bot.steam.native.cm import CMConnection
+    from steam_idle_bot.steam.native.protobuf import encode
+
+    connection = CMConnection(connect_fn=lambda url, timeout: None, timeout=1)
+    seen: list[int] = []
+    connection.on(m.EMsg.ClientHeartBeat, lambda packet: seen.append(packet.emsg))
+
+    def wrap(frame: bytes) -> bytes:
+        body = encode(m.MULTI, {"message_body": len(frame).to_bytes(4, "little") + frame})
+        return m.build_packet(m.EMsg.Multi, {}, m.EMPTY, {}) + body
+
+    heartbeat = m.build_packet(m.EMsg.ClientHeartBeat, {}, m.HEARTBEAT, {})
+    connection.handle_frame(wrap(heartbeat))
+    assert seen == [m.EMsg.ClientHeartBeat]
+
+    frame = heartbeat
+    for _ in range(5000):
+        frame = wrap(frame)
+    with caplog.at_level("WARNING"):
+        connection.handle_frame(frame)  # must not raise RecursionError
+    assert seen == [m.EMsg.ClientHeartBeat]
+    assert "nested too deeply" in caplog.text

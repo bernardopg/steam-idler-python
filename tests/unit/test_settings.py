@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from pydantic import ValidationError
 
 from steam_idle_bot.config.settings import (
     Settings,
@@ -25,10 +26,23 @@ class TestSettings:
         assert settings.filter_completed_card_drops is True
         assert settings.exclude_app_ids == []
         assert settings.max_games_to_idle == 30
-        assert settings.idling_backend == "python"
+        assert settings.idling_backend == "native"
         assert settings.steam_utility_path is None
         assert settings.game_app_ids == [570, 730]
         assert settings.log_level == "INFO"
+
+    def test_explicit_dotenv_path_keeps_flexible_parsing(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        for name in ("IDLING_BACKEND", "GAME_APP_IDS"):
+            monkeypatch.delenv(name, raising=False)
+        (tmp_path / ".env").write_text("IDLING_BACKEND=steam_utility\n", encoding="utf-8")
+        alternate = tmp_path / "migration.env"
+        alternate.write_text("IDLING_BACKEND=python\nGAME_APP_IDS=440,620\n", encoding="utf-8")
+
+        settings = Settings(username="test_user", password="test_pass", _env_file=alternate)
+        assert settings.idling_backend == "native"
+        assert settings.game_app_ids == [440, 620]
+        assert Settings(username="test_user", password="test_pass", _env_file=None).idling_backend == "native"
 
     def test_parse_int_list_helper(self):
         """Test tolerant list parsing helper."""
@@ -226,7 +240,7 @@ class TestSettings:
         assert "PASSWORD=gui_pass" in saved
         assert "GAME_APP_IDS=10,20" in saved
         assert "EXCLUDE_APP_IDS=30" in saved
-        assert "IDLING_BACKEND=python" in saved
+        assert "IDLING_BACKEND=native" in saved
         assert "STEAM_UTILITY_PATH=" in saved
         cookie_line = next(line for line in saved.splitlines() if line.startswith("STEAM_WEB_COOKIES="))
         cookie_json = cookie_line.split("=", 1)[1]
@@ -235,3 +249,29 @@ class TestSettings:
             "sessionid": "abc",
         }
         assert "MAX_CHECKS=" in saved
+
+
+@pytest.mark.parametrize("value", ["python", "PYTHON", " python "])
+def test_removed_python_backend_is_read_as_native(value, tmp_path, monkeypatch, caplog):
+    """IDLING_BACKEND=python (legacy steam library) keeps working as native."""
+    monkeypatch.chdir(tmp_path)
+    with caplog.at_level("WARNING", logger="steam_idle_bot.config.settings"):
+        settings = Settings(username="test_user", password="test_pass", idling_backend=value)
+    assert settings.idling_backend == "native"
+    assert "IDLING_BACKEND=python was removed" in caplog.text
+
+
+def test_python_backend_from_env_file_is_migrated(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("IDLING_BACKEND", raising=False)
+    (tmp_path / ".env").write_text("USERNAME=test_user\nPASSWORD=test_pass\nIDLING_BACKEND=python\n", encoding="utf-8")
+    settings = Settings()
+    assert settings.idling_backend == "native"
+    saved = settings.save_to_env_file(tmp_path / ".env").read_text(encoding="utf-8")
+    assert "IDLING_BACKEND=native" in saved
+
+
+def test_unknown_backend_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValidationError):
+        Settings(username="test_user", password="test_pass", idling_backend="gevent")

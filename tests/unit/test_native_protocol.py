@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import gzip
 import struct
 
@@ -237,3 +238,66 @@ def test_encrypt_password_validates_key_and_length():
         encrypt_password("x", "00", "010001")
     with pytest.raises(ValueError, match="too long"):
         encrypt_password("x" * 300, "c" * 256, "010001")
+
+
+# ---------------------------------------------------------------------------
+# hostile input: the codec replaces the protobuf package, so it must fail closed
+# ---------------------------------------------------------------------------
+
+
+def _all_schemas() -> list[Schema]:
+    return [value for value in vars(m).values() if isinstance(value, Schema)]
+
+
+@pytest.mark.parametrize("item_type", ["fixed32", "float", "fixed64"])
+def test_truncated_packed_fixed_width_raises_decode_error(item_type):
+    schema = Schema("Packed", {"values": (1, Repeated(item_type))})
+    with pytest.raises(ProtobufDecodeError, match="truncated packed"):
+        decode(schema, b"\x0a\x03\x01\x02\x03")
+
+
+def test_random_and_mutated_buffers_only_raise_decode_error():
+    import random
+
+    rng = random.Random(20261129)
+    schemas = _all_schemas()
+    assert len(schemas) > 10
+    seeds = [m.build_packet(m.EMsg.ClientLogOnResponse, {"steamid": 76561198000000000}, m.CLIENT_LOGON_RESPONSE, {"eresult": 1, "heartbeat_seconds": 9})]
+    for _ in range(4000):
+        if rng.random() < 0.5:
+            data = bytes(rng.randrange(256) for _ in range(rng.randrange(1, 64)))
+        else:
+            data = bytearray(rng.choice(seeds))
+            for _ in range(rng.randrange(1, 4)):
+                data[rng.randrange(len(data))] = rng.randrange(256)
+            data = bytes(data[: rng.randrange(1, len(data) + 1)])
+        for schema in schemas:
+            with contextlib.suppress(ProtobufDecodeError):
+                decode(schema, data)
+        with contextlib.suppress(m.PacketError):
+            m.parse_packet(data)
+
+
+def test_deeply_nested_length_fields_do_not_recurse():
+    # 50k levels of "field 1, length-delimited": the protobuf package's DoS
+    # (GHSA-8qvm-5x2c-j2w7). Unknown/nested data is skipped, not recursed into.
+    payload = b""
+    for _ in range(50_000):
+        payload = b"\x0a" + encode(Schema("L", {"v": (1, "uint64")}), {"v": len(payload)})[1:] + payload
+    for schema in _all_schemas():
+        with contextlib.suppress(ProtobufDecodeError):
+            decode(schema, payload)
+
+
+def test_groups_are_rejected():
+    with pytest.raises(ProtobufDecodeError, match="wire type 3"):
+        decode(m.CLIENT_LOGON_RESPONSE, b"\x0b\x0c")
+
+
+def test_packed_fixed_width_values_and_unsupported_packed_type():
+    fixed32 = Schema("P32", {"values": (1, Repeated("fixed32"))})
+    fixed64 = Schema("P64", {"values": (1, Repeated("fixed64"))})
+    assert decode(fixed32, b"\x0a\x08" + struct.pack("<II", 7, 9)) == {"values": [7, 9]}
+    assert decode(fixed64, b"\x0a\x08" + struct.pack("<Q", 2**40)) == {"values": [2**40]}
+    with pytest.raises(ProtobufDecodeError, match="cannot unpack packed"):
+        decode(Schema("PD", {"values": (1, Repeated("double"))}), b"\x0a\x01\x00")

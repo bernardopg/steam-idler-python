@@ -2,6 +2,7 @@
 
 import contextlib
 import json
+import logging
 import os
 import tempfile
 from pathlib import Path
@@ -18,6 +19,8 @@ from pydantic_settings import (
 LIST_FIELDS = {"game_app_ids", "exclude_app_ids"}
 COOKIE_MAP_FIELDS = {"steam_web_cookies"}
 _MISSING = object()
+
+logger = logging.getLogger(__name__)
 
 
 def _parse_int_list(value: Any) -> Any:
@@ -228,9 +231,9 @@ class Settings(BaseSettings):
         ge=10,
         description="Seconds between re-running the game-selection pipeline while idling",
     )
-    idling_backend: Literal["python", "native", "steam_utility"] = Field(
-        default="python",
-        description="Backend used to keep Steam games idling: native (built-in Steam client), python (legacy steam library) or steam_utility",
+    idling_backend: Literal["native", "steam_utility"] = Field(
+        default="native",
+        description="Backend used to keep Steam games idling: native (built-in Steam client) or steam_utility (drives a locally installed Steam). The removed legacy value 'python' is read as native.",
     )
     native_session_path: str = Field(
         default=".cache/steam_native_session.json",
@@ -343,6 +346,19 @@ class Settings(BaseSettings):
                 raise ValueError(f"Invalid {field_name}: please provide real credentials, not placeholder values from .env.example")
         return v
 
+    @field_validator("idling_backend", mode="before")
+    @classmethod
+    def migrate_legacy_backend(cls, v: Any) -> Any:
+        """Read the removed ``python`` backend (legacy ``steam`` library) as ``native``.
+
+        Existing ``.env`` files and saved web settings keep working; the native
+        client implements the same login, Steam Guard and idling behaviour.
+        """
+        if isinstance(v, str) and v.strip().lower() == "python":
+            logger.warning("IDLING_BACKEND=python was removed (it needed the unmaintained 'steam' library); using the built-in native backend instead. Set IDLING_BACKEND=native to silence this warning.")
+            return "native"
+        return v
+
     @field_validator("game_app_ids", mode="before")
     @classmethod
     def validate_game_ids(cls, v):
@@ -392,8 +408,8 @@ class Settings(BaseSettings):
             FlexibleEnvSettingsSource(settings_cls, **source_kwargs),
             FlexibleDotEnvSettingsSource(
                 settings_cls,
-                env_file=settings_cls.model_config.get("env_file"),
-                env_file_encoding=settings_cls.model_config.get("env_file_encoding"),
+                env_file=dotenv_settings.env_file,
+                env_file_encoding=dotenv_settings.env_file_encoding,
                 **source_kwargs,
             ),
             file_secret_settings,

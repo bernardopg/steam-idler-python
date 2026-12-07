@@ -127,7 +127,7 @@ docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `ma
 |----|------|------|:------:|:------:|:--------:|:------:|
 | H1 | 🔐 | Optional OS-keyring credential storage (drop plaintext `.env`) | 🟥 | M | P1 | ⬜ |
 | H2 | 🔐 | Redact steam_id/cookies/tokens in `DetailedLogger` JSON dumps (growth caps shipped in Sprint 6; redaction still open) | 🟧 | S | P1 | ⬜ |
-| H3 | 🔐 | Document & track the accepted `protobuf<4` advisory exceptions | 🟩 | S | P2 | ✅ |
+| H3 | 🔐 | Remove the legacy Steam dependency and protobuf audit exceptions | 🟩 | S | P2 | ✅ |
 
 ### EPIC I — Documentation
 | ID | Type | Item | Impact | Effort | Priority | Status |
@@ -143,7 +143,7 @@ docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `ma
 | ID | Severity | Description | Mitigation | Status |
 |----|:--------:|-------------|-----------|:------:|
 | R1 | 🟧 | steam-utility reconciliation is Linux-only (`/proc`) | No-op elsewhere; tracked as C2 | ⬜ |
-| R2 | 🟩 | `protobuf<4` pin blocks GHSA-8qvm-5x2c-j2w7 / GHSA-7gcm-g887-7qv7 | Accepted: only trusted Steam data deserialized | ✅ |
+| R2 | 🟩 | `protobuf<4` pin blocks GHSA-8qvm-5x2c-j2w7 / GHSA-7gcm-g887-7qv7 | Resolved: `steam` and `protobuf` removed (native backend only) | ✅ |
 | R3 | 🟧 | Card-drop scraping depends on a short-lived community cookie | Auto browser-cookie recovery; session verify | ✅ |
 | R4 | 🟩 | Browser regressions across the web UI | Playwright runs against the built frontend and local API in CI | ✅ |
 | R5 | 🟩 | `logs/` accumulates per-run artifacts (`runs/`, checkpoints, reports) with no retention policy beyond DetailedLogger caps | Periodic manual cleanup; candidate for a small janitor on startup | ⬜ |
@@ -156,4 +156,3 @@ docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `ma
 - **H2** — complete redaction of account data in the detailed JSON logs.
 - **I2** — extend the existing troubleshooting guide with an explicit symptom/cause/action matrix.
 - **B1** — model the weekly drop and playtime gate.
-- **H3/R2 follow-up** — finish reviewing the native-only migration and verify login, reconnect and Steam Guard before removing the legacy Steam client and its protobuf constraint.
