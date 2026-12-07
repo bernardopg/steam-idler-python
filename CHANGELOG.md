@@ -15,7 +15,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 ### Fixed
 
 - First-run Settings use backend defaults, recover from a failed load and mask secrets immediately after saving.
-- Steam Guard keeps a new prompt when it arrives before the previous HTTP response, and keeps keyboard focus inside the dialog.
+- Steam Guard keeps a new prompt when it arrives before the previous HTTP response, and keeps keyboard focus inside the dialog. A prompt cleared in another tab can be dismissed when the API returns 409.
 - The closed mobile menu leaves the tab order and restores focus when dismissed.
 - Dashboard durations round across hour boundaries. Maintenance accepts decimal App IDs, removes duplicates and checks the API's batch limit.
 

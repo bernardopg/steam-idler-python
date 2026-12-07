@@ -199,6 +199,44 @@ test('Steam Guard keeps a retry that comes before the previous HTTP response', a
   await expect(dialog).toHaveCount(0)
 })
 
+test('Steam Guard dismisses a stale prompt after another tab answers', async ({ page, context }) => {
+  const otherPage = await context.newPage()
+  const first = await openWithSocket(page)
+  const second = await openWithSocket(otherPage)
+  const request = { type: 'auth_request', is_2fa: true, code_mismatch: false }
+  const dialog = page.getByRole('dialog', { name: 'Steam Guard' })
+  const otherDialog = otherPage.getByRole('dialog', { name: 'Steam Guard' })
+
+  let pending = true
+  await context.route('**/api/auth-code', async (route) => {
+    const { code } = route.request().postDataJSON()
+    if (!pending) {
+      expect(code).toBe('')
+      await route.fulfill({ status: 409, json: { detail: 'No pending Steam Guard request' } })
+    } else if (code === '') {
+      await route.fulfill({ status: 503, json: { detail: 'Fixture service unavailable' } })
+    } else {
+      expect(code).toBe('ABCDE')
+      pending = false
+      await route.fulfill({ json: { delivered: true } })
+    }
+  })
+
+  first.send(request)
+  second.send(request)
+  await dialog.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('Fixture service unavailable')
+
+  await otherDialog.getByLabel('Código Steam Guard').fill('abcde')
+  await otherDialog.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(otherDialog).toBeHidden()
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: 'Logs' }).click()
+  await expect(page.getByRole('log')).toBeVisible()
+})
+
 test('mobile navigation stays out of the tab order when closed', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await openWithSocket(page)

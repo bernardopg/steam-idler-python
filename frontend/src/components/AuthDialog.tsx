@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { api, errorMessage } from '../api'
+import { ApiError, api, errorMessage } from '../api'
 import type { AuthRequest } from '../types'
 
 interface AuthDialogProps {
@@ -26,36 +26,34 @@ export function AuthDialog({ request, onDone }: AuthDialogProps) {
     inputRef.current?.focus()
   }, [request])
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (busy || !code.trim()) return
+  async function deliver(value: string) {
+    if (busy) return
     setBusy(true)
     setError(null)
     try {
-      await api.sendAuthCode(code.trim())
+      await api.sendAuthCode(value)
       onDone(request)
     } catch (exc) {
-      setError(errorMessage(exc))
+      if (exc instanceof ApiError && exc.status === 409) {
+        // The backend has no pending request, for example after another tab answered.
+        onDone(request)
+      } else {
+        setError(errorMessage(exc))
+      }
     } finally {
       setBusy(false)
     }
   }
 
-  async function cancel() {
-    // An empty code tells the backend login flow to abort cleanly (treated as
-    // "Authentication code entry cancelled"), which stops the bot instead of
-    // leaving the worker thread blocked forever on this prompt.
-    if (busy) return
-    setBusy(true)
-    setError(null)
-    try {
-      await api.sendAuthCode('')
-      onDone(request)
-    } catch (exc) {
-      setError(errorMessage(exc))
-    } finally {
-      setBusy(false)
-    }
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const value = code.trim()
+    if (value) void deliver(value)
+  }
+
+  function cancel() {
+    // An empty code aborts the backend login instead of leaving it waiting.
+    void deliver('')
   }
 
   const prompt = request.is_2fa ? 'Digite o código do app Steam Mobile.' : 'Digite o código enviado por e-mail.'
@@ -67,7 +65,7 @@ export function AuthDialog({ request, onDone }: AuthDialogProps) {
       aria-describedby="auth-desc"
       onCancel={(event) => {
         event.preventDefault()
-        void cancel()
+        cancel()
       }}
       className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-edge bg-raised p-6 text-ink shadow-2xl backdrop:bg-bg/80 backdrop:backdrop-blur-sm"
     >
