@@ -408,8 +408,8 @@ class Settings(BaseSettings):
             FlexibleEnvSettingsSource(settings_cls, **source_kwargs),
             FlexibleDotEnvSettingsSource(
                 settings_cls,
-                env_file=settings_cls.model_config.get("env_file"),
-                env_file_encoding=settings_cls.model_config.get("env_file_encoding"),
+                env_file=dotenv_settings.env_file,
+                env_file_encoding=dotenv_settings.env_file_encoding,
                 **source_kwargs,
             ),
             file_secret_settings,

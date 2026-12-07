@@ -31,6 +31,19 @@ class TestSettings:
         assert settings.game_app_ids == [570, 730]
         assert settings.log_level == "INFO"
 
+    def test_explicit_dotenv_path_keeps_flexible_parsing(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        for name in ("IDLING_BACKEND", "GAME_APP_IDS"):
+            monkeypatch.delenv(name, raising=False)
+        (tmp_path / ".env").write_text("IDLING_BACKEND=steam_utility\n", encoding="utf-8")
+        alternate = tmp_path / "migration.env"
+        alternate.write_text("IDLING_BACKEND=python\nGAME_APP_IDS=440,620\n", encoding="utf-8")
+
+        settings = Settings(username="test_user", password="test_pass", _env_file=alternate)
+        assert settings.idling_backend == "native"
+        assert settings.game_app_ids == [440, 620]
+        assert Settings(username="test_user", password="test_pass", _env_file=None).idling_backend == "native"
+
     def test_parse_int_list_helper(self):
         """Test tolerant list parsing helper."""
         assert _parse_int_list([1, 2]) == [1, 2]

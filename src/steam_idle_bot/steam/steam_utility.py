@@ -453,7 +453,7 @@ class SteamUtilityIdleClient:
 
     @property
     def client(self) -> None:
-        """Mirror the python backend property for compatibility."""
+        """Expose the bridge through the shared backend interface."""
         return None
 
     def _stop_process(self, app_id: int) -> None:

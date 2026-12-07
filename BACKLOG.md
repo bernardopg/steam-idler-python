@@ -127,7 +127,7 @@ docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `ma
 |----|------|------|:------:|:------:|:--------:|:------:|
 | H1 | 🔐 | Optional OS-keyring credential storage (drop plaintext `.env`) | 🟥 | M | P1 | ⬜ |
 | H2 | 🔐 | Redact steam_id/cookies/tokens in `DetailedLogger` JSON dumps (growth caps shipped in Sprint 6; redaction still open) | 🟧 | S | P1 | ⬜ |
-| H3 | 🔐 | Document & track the accepted `protobuf<4` advisory exceptions | 🟩 | S | P2 | ✅ |
+| H3 | 🔐 | Remove the legacy Steam dependency and protobuf audit exceptions | 🟩 | S | P2 | ✅ |
 
 ### EPIC I — Documentation
 | ID | Type | Item | Impact | Effort | Priority | Status |
@@ -156,4 +156,3 @@ docs/CHANGELOG updated, no committed secrets/artifacts, reviewed & merged to `ma
 - **H2** — complete redaction of account data in the detailed JSON logs.
 - **I2** — extend the existing troubleshooting guide with an explicit symptom/cause/action matrix.
 - **B1** — model the weekly drop and playtime gate.
-- **H3/R2 follow-up** — finish reviewing the native-only migration and verify login, reconnect and Steam Guard before removing the legacy Steam client and its protobuf constraint.
