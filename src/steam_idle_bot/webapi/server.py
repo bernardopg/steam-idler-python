@@ -180,7 +180,9 @@ def create_app(controller: BotController | None = None, *, allowed_hosts: Iterab
     def get_settings() -> dict[str, Any]:
         settings = _load_current_settings()
         if settings is None:
-            return {"configured": False, "settings": None}
+            # Populate the first-run form from the same defaults used by Settings.
+            defaults = Settings.model_construct(username="", password="")
+            return {"configured": False, "settings": None, "defaults": _settings_to_dto(defaults)}
         return {"configured": True, "settings": _settings_to_dto(settings)}
 
     @app.put("/api/settings")

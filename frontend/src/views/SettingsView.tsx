@@ -162,31 +162,37 @@ function toPayload(form: FormState): SettingsDTO {
 
 export function SettingsView({ running }: { running: boolean }) {
   const [form, setForm] = useState<FormState>({})
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [loaded, setLoaded] = useState(false)
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
-  const baselineRef = useRef<string>('')
+  const baselineRef = useRef<FormState>({})
 
   useEffect(() => {
+    let active = true
     api
       .getSettings()
-      .then(({ settings }) => {
+      .then(({ settings, defaults }) => {
+        if (!active) return
         const next: FormState = {}
         for (const spec of ALL_FIELDS) {
-          const raw = settings?.[spec.key]
+          const raw = (settings ?? defaults)?.[spec.key]
           if (spec.type === 'bool') next[spec.key] = Boolean(raw ?? false)
           else if (spec.type === 'password') next[spec.key] = ''
           else next[spec.key] = toFormValue(raw)
         }
         setForm(next)
-        baselineRef.current = JSON.stringify(next)
+        baselineRef.current = next
         setLoaded(true)
       })
-      .catch((exc) => setMessage({ tone: 'err', text: errorMessage(exc) }))
-  }, [])
+      .catch((exc) => {
+        if (active) setMessage({ tone: 'err', text: errorMessage(exc) })
+      })
+    return () => { active = false }
+  }, [loadAttempt])
 
-  const dirty = loaded && JSON.stringify(form) !== baselineRef.current
+  const dirty = loaded && JSON.stringify(form) !== JSON.stringify(baselineRef.current)
 
   // Warn before closing the tab with unsaved edits.
   useEffect(() => {
@@ -214,10 +220,14 @@ export function SettingsView({ running }: { running: boolean }) {
     setFieldErrors({})
     try {
       const result = await api.putSettings(toPayload(form))
-      // The password field is write-only: clear it once saved.
-      const saved = { ...form, password: '' }
+      const saved = {
+        ...form,
+        password: '',
+        steam_api_key: String(form.steam_api_key ?? '').trim() ? SECRET_MASK : '',
+        steam_web_cookies: String(form.steam_web_cookies ?? '').trim() ? SECRET_MASK : '',
+      }
       setForm(saved)
-      baselineRef.current = JSON.stringify(saved)
+      baselineRef.current = saved
       setMessage({ tone: 'ok', text: `Salvo em ${result.path}${running ? ' — vale a partir do próximo início.' : '.'}` })
     } catch (exc) {
       if (exc instanceof ApiError && exc.fieldErrors.length > 0) {
@@ -233,9 +243,21 @@ export function SettingsView({ running }: { running: boolean }) {
 
   if (!loaded) {
     return message ? (
-      <p className="text-sm text-err" role="alert">
-        Não foi possível carregar as configurações: {message.text}
-      </p>
+      <div className="space-y-3">
+        <p className="text-sm text-err" role="alert">
+          Não foi possível carregar as configurações: {message.text}
+        </p>
+        <button
+          type="button"
+          className="rounded-lg border border-edge px-4 py-2 text-sm font-medium"
+          onClick={() => {
+            setMessage(null)
+            setLoadAttempt((attempt) => attempt + 1)
+          }}
+        >
+          Tentar novamente
+        </button>
+      </div>
     ) : (
       <p className="text-dim">Carregando configurações…</p>
     )
@@ -249,7 +271,7 @@ export function SettingsView({ running }: { running: boolean }) {
         </p>
       )}
       {GROUPS.map((group) => (
-        <fieldset key={group.title} className="rounded-xl border border-edge-soft bg-surface p-5">
+        <fieldset key={group.title} disabled={saving} className="rounded-xl border border-edge-soft bg-surface p-5">
           <legend className="px-1 text-sm font-semibold uppercase tracking-widest text-em-soft">{group.title}</legend>
           <div className="mt-2 grid gap-4 sm:grid-cols-2">
             {group.fields.map((spec) => (
@@ -258,6 +280,7 @@ export function SettingsView({ running }: { running: boolean }) {
                 spec={spec}
                 value={form[spec.key]}
                 error={fieldErrors[spec.key]}
+                secretSaved={baselineRef.current[spec.key] === SECRET_MASK}
                 disabled={spec.enabledBy ? !form[spec.enabledBy] : false}
                 onChange={(value) => update(spec.key, value)}
               />
@@ -289,13 +312,14 @@ interface FieldProps {
   value: string | boolean | undefined
   error?: string
   disabled: boolean
+  secretSaved: boolean
   onChange: (value: string | boolean) => void
 }
 
 const inputClass =
   'w-full rounded-lg border bg-raised px-3 py-2 text-sm text-ink outline-none transition placeholder:text-dim focus:border-em disabled:cursor-not-allowed disabled:opacity-40'
 
-function Field({ spec, value, error, disabled, onChange }: FieldProps) {
+function Field({ spec, value, error, disabled, secretSaved, onChange }: FieldProps) {
   const id = `setting-${spec.key}`
   const describedBy = [error && `${id}-error`, spec.hint && `${id}-hint`].filter(Boolean).join(' ') || undefined
   const border = error ? 'border-err' : 'border-edge'
@@ -318,7 +342,7 @@ function Field({ spec, value, error, disabled, onChange }: FieldProps) {
 
   let control: ReactNode
   if (spec.type === 'secret') {
-    control = <SecretInput id={id} spec={spec} value={String(value ?? '')} className={`${inputClass} ${border}`} describedBy={describedBy} onChange={onChange} />
+    control = <SecretInput id={id} spec={spec} value={String(value ?? '')} wasSaved={secretSaved} className={`${inputClass} ${border}`} describedBy={describedBy} onChange={onChange} />
   } else if (spec.type === 'select') {
     control = (
       <select id={id} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} disabled={disabled} aria-describedby={describedBy} className={`${inputClass} ${border}`}>
@@ -382,6 +406,7 @@ interface SecretInputProps {
   id: string
   spec: FieldSpec
   value: string
+  wasSaved: boolean
   className: string
   describedBy?: string
   onChange: (value: string) => void
@@ -392,8 +417,7 @@ interface SecretInputProps {
  * which is sent back untouched to keep the value. "Alterar" swaps in an empty
  * input (blank on save = remove); "Manter atual" restores the mask.
  */
-function SecretInput({ id, spec, value, className, describedBy, onChange }: SecretInputProps) {
-  const [wasSaved] = useState(value === SECRET_MASK)
+function SecretInput({ id, spec, value, wasSaved, className, describedBy, onChange }: SecretInputProps) {
 
   if (value === SECRET_MASK) {
     return (

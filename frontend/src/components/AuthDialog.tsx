@@ -1,16 +1,30 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { api, errorMessage } from '../api'
 import type { AuthRequest } from '../types'
 
 interface AuthDialogProps {
   request: AuthRequest
-  onDone: () => void
+  onDone: (request: AuthRequest) => void
 }
 
 export function AuthDialog({ request, onDone }: AuthDialogProps) {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    dialog?.showModal()
+    return () => dialog?.close()
+  }, [])
+
+  useEffect(() => {
+    setCode('')
+    setError(null)
+    inputRef.current?.focus()
+  }, [request])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -19,7 +33,7 @@ export function AuthDialog({ request, onDone }: AuthDialogProps) {
     setError(null)
     try {
       await api.sendAuthCode(code.trim())
-      onDone()
+      onDone(request)
     } catch (exc) {
       setError(errorMessage(exc))
     } finally {
@@ -31,28 +45,33 @@ export function AuthDialog({ request, onDone }: AuthDialogProps) {
     // An empty code tells the backend login flow to abort cleanly (treated as
     // "Authentication code entry cancelled"), which stops the bot instead of
     // leaving the worker thread blocked forever on this prompt.
+    if (busy) return
     setBusy(true)
+    setError(null)
     try {
       await api.sendAuthCode('')
-    } catch {
-      /* the bot may already have stopped; either way there's nothing to retry */
+      onDone(request)
+    } catch (exc) {
+      setError(errorMessage(exc))
     } finally {
-      onDone()
+      setBusy(false)
     }
   }
 
   const prompt = request.is_2fa ? 'Digite o código do app Steam Mobile.' : 'Digite o código enviado por e-mail.'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80 p-4 backdrop-blur-sm">
-      <form
-        onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="auth-title"
-        aria-describedby="auth-desc"
-        className="w-full max-w-sm rounded-2xl border border-edge bg-raised p-6 shadow-2xl"
-      >
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="auth-title"
+      aria-describedby="auth-desc"
+      onCancel={(event) => {
+        event.preventDefault()
+        void cancel()
+      }}
+      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-edge bg-raised p-6 text-ink shadow-2xl backdrop:bg-bg/80 backdrop:backdrop-blur-sm"
+    >
+      <form onSubmit={submit}>
         <h2 id="auth-title" className="text-lg font-semibold text-em-soft">
           Steam Guard
         </h2>
@@ -65,7 +84,7 @@ export function AuthDialog({ request, onDone }: AuthDialogProps) {
         </label>
         <input
           id="auth-code"
-          autoFocus
+          ref={inputRef}
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
           placeholder="XXXXX"
@@ -99,6 +118,6 @@ export function AuthDialog({ request, onDone }: AuthDialogProps) {
         </div>
         <p className="mt-3 text-center text-xs text-dim">Cancelar interrompe o bot, já que o login ficará pendente.</p>
       </form>
-    </div>
+    </dialog>
   )
 }

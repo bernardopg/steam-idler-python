@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBot } from './api'
 import { AuthDialog } from './components/AuthDialog'
 import { Icon, LogoMark, type IconName } from './components/Icon'
@@ -21,6 +21,8 @@ export default function App() {
   const [navOpen, setNavOpen] = useState(false)
   const [seenLogId, setSeenLogId] = useState(0)
   const bot = useBot()
+  const navRef = useRef<HTMLElement>(null)
+  const menuRef = useRef<HTMLButtonElement>(null)
 
   const latestLogId = bot.logs.at(-1)?.id ?? 0
   const unseenLogs = bot.logs.filter((log) => log.id > seenLogId)
@@ -33,7 +35,10 @@ export default function App() {
 
   useEffect(() => {
     if (!navOpen) return
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setNavOpen(false)
+    navRef.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) closeNav()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [navOpen])
@@ -48,21 +53,27 @@ export default function App() {
           ? 'bg-warn animate-pulse'
           : 'bg-dim'
 
+  function closeNav() {
+    setNavOpen(false)
+    menuRef.current?.focus()
+  }
+
   function selectView(next: View) {
     setView(next)
-    setNavOpen(false)
+    if (navOpen) closeNav()
   }
 
   return (
     <div className="flex h-dvh bg-bg text-ink">
       {navOpen && (
-        <div className="fixed inset-0 z-30 bg-bg/70 backdrop-blur-sm lg:hidden" onClick={() => setNavOpen(false)} aria-hidden="true" />
+        <div className="fixed inset-0 z-30 bg-bg/70 backdrop-blur-sm lg:hidden" onClick={closeNav} aria-hidden="true" />
       )}
 
       <aside
         id="app-nav"
-        className={`fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col border-r border-edge-soft bg-surface transition-transform duration-200 lg:static lg:translate-x-0 ${
-          navOpen ? 'translate-x-0' : '-translate-x-full'
+        ref={navRef}
+        className={`fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col border-r border-edge-soft bg-surface transition-transform duration-200 lg:visible lg:static lg:translate-x-0 ${
+          navOpen ? 'translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
         <div className="flex items-center gap-3 px-5 py-5">
@@ -108,6 +119,7 @@ export default function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b border-edge-soft bg-surface px-4 py-3 lg:hidden">
           <button
+            ref={menuRef}
             onClick={() => setNavOpen(true)}
             className="rounded-lg border border-edge p-2 text-mut"
             aria-label="Abrir menu"

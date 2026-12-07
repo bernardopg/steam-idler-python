@@ -6,6 +6,19 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+### Changed
+
+- Updated Python and frontend dependencies, including FastAPI 0.165.2, httpx2 2.18.0 and Vite 8.4.1.
+- Updated CI and release toolchains to Node.js 26.14.0, npm 12.2.3 and uv 0.13.13, plus newer setup-uv, setup-node and action-gh-release pins.
+- Added a Chromium Playwright suite to CI covering Dashboard, Settings, Steam Guard, Logs, Reports and mobile navigation.
+
+### Fixed
+
+- First-run Settings use backend defaults, recover from a failed load and mask secrets immediately after saving.
+- Steam Guard keeps a new prompt when it arrives before the previous HTTP response, and keeps keyboard focus inside the dialog.
+- The closed mobile menu leaves the tab order and restores focus when dismissed.
+- Dashboard durations round across hour boundaries. Maintenance accepts decimal App IDs, removes duplicates and checks the API's batch limit.
+
 ## [1.1.2] - 2026-11-29
 
 ### Changed

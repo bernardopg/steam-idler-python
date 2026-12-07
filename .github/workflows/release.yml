@@ -24,6 +24,10 @@ concurrency:
   group: release-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  UV_VERSION: "0.13.13"
+  NPM_VERSION: "12.2.3"
+
 jobs:
   # ---- Re-verify the tagged commit before shipping anything from it ----
   verify:
@@ -40,9 +44,11 @@ jobs:
 
       - name: Verify tag matches pyproject.toml version
         id: version
+        env:
+          RELEASE_REF: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          ref="${{ inputs.tag || github.ref_name }}"
+          ref="$RELEASE_REF"
           tag_version="${ref#v}"
           pyproject_version=$(grep -m1 '^version = ' pyproject.toml | sed -E 's/version = "(.*)"/\1/')
           if [ "$tag_version" != "$pyproject_version" ]; then
@@ -52,7 +58,9 @@ jobs:
           echo "version=$pyproject_version" >> "$GITHUB_OUTPUT"
 
       - name: Set up UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@336300bab3f61b84e19f32b6bd26b7897f3c7e95 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -89,15 +97,19 @@ jobs:
           ref: ${{ inputs.tag || github.ref_name }}
 
       - name: Set up UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@336300bab3f61b84e19f32b6bd26b7897f3c7e95 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: "26.14.0"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Set up npm
+        run: npm install --global "npm@$NPM_VERSION"
       - name: Build frontend
         working-directory: frontend
         run: |
@@ -110,9 +122,10 @@ jobs:
           # webapi/static is gitignored and declared as hatch artifacts, so the
           # wheel installed from PyPI serves the web UI without Node.
           mkdir -p src/steam_idle_bot/webapi/static
-          cp -r frontend/dist/. src/steam_idle_bot/webapi/static/
+          cp -R frontend/dist/. src/steam_idle_bot/webapi/static/
           uv build
-          unzip -l dist/*.whl | grep -q 'steam_idle_bot/webapi/static/index.html' \
+          wheel_files=$(unzip -Z -1 dist/*.whl)
+          grep -Fxq 'steam_idle_bot/webapi/static/index.html' <<< "$wheel_files" \
             || { echo "::error::wheel is missing the bundled web UI"; exit 1; }
 
       - name: Package frontend build
@@ -170,7 +183,7 @@ jobs:
           fi
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
