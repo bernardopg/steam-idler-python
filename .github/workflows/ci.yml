@@ -73,7 +73,7 @@ jobs:
   frontend:
     name: Frontend build and browser tests
     # Match the Ubuntu version supported by Playwright's browser dependencies.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     defaults:
       run:
