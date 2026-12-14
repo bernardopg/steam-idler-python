@@ -6,6 +6,13 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+### Changed
+
+- Updated Python dependencies to FastAPI 0.168.0, uvicorn 0.56.0, uvloop 0.24.0, httpx2 2.18.1, idna 3.22 and ruff 0.17.7, and raised the dependency floors in `pyproject.toml` to the locked versions.
+- Updated frontend dependencies to Vite 8.4.2, `@vitejs/plugin-react` 6.3.1, `@playwright/test` 1.66.0 and `@types/react` 19.3.3.
+- Updated CI and release toolchains to Node.js 26.15.0 and uv 0.13.15, `softprops/action-gh-release` to v3.0.6, and the frontend browser-test job to the Ubuntu 26.04 runner (supported by Playwright 1.66).
+- The local development Python (`.python-version`) is now 3.15.
+
 ## [2.0.0] - 2026-12-07
 
 ### Removed
