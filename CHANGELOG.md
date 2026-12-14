@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-13
+
 ### Changed
 
 - Updated Python dependencies to FastAPI 0.168.0, uvicorn 0.56.0, uvloop 0.24.0, httpx2 2.18.1, idna 3.22 and ruff 0.17.7, and raised the dependency floors in `pyproject.toml` to the locked versions.
