@@ -282,7 +282,7 @@ uv run ruff format .          # formata
 uv run mypy src               # checagem de tipos
 ```
 
-A CI roda a suíte em Python 3.12–3.14. PRs são bem-vindos — inclua testes, atualize os docs e descreva suas mudanças. Habilite o guard de pre-commit com `git config core.hooksPath .githooks` (ele bloqueia o commit de `config.py` e arquivos de cache/venv).
+A CI roda a suíte em Python 3.12–3.15. PRs são bem-vindos — inclua testes, atualize os docs e descreva suas mudanças. Habilite o guard de pre-commit com `git config core.hooksPath .githooks` (ele bloqueia o commit de `config.py` e arquivos de cache/venv).
 
 ---
 

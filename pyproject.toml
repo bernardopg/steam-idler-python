@@ -18,20 +18,20 @@ classifiers = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "pydantic>=2.14",
-    "pydantic-settings>=2.16.1",
-    "requests>=2.34",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "requests>=2.34.2",
     "rich>=15",
     "urllib3>=2.8",
     # Recover community Steam cookies from a logged-in browser when configured
     # cookies are store-only/expired. Import is guarded so its absence is
     # non-fatal (e.g. headless CI without a browser/keyring).
-    "browser-cookie3>=0.20",
-    "fastapi>=0.162.0",
-    "uvicorn[standard]>=0.53.0",
+    "browser-cookie3>=0.20.1",
+    "fastapi>=0.168.0",
+    "uvicorn[standard]>=0.56.0",
     # Transport of the native backend (TLS WebSocket to Steam CMs). Already
     # pulled by uvicorn[standard]; declared because the bot imports it directly.
-    "websockets>=17.3",
+    "websockets>=17.4",
 ]
 
 [project.urls]
@@ -58,12 +58,12 @@ artifacts = ["src/steam_idle_bot/webapi/static/**"]
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.16",
-    "mypy>=2.4",
-    "pytest>=9.1",
+    "httpx2>=2.18.1",
+    "mypy>=2.4.1",
+    "pytest>=9.2",
     "pytest-cov>=7.1",
     "pytest-timeout>=2.4",
-    "ruff>=0.17.3",
+    "ruff>=0.17.7",
     "types-requests>=2.33",
 ]
 

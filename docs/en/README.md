@@ -281,7 +281,7 @@ uv run ruff format .          # format
 uv run mypy src               # type-check
 ```
 
-CI runs the suite on Python 3.12–3.14. PRs welcome — include tests, update docs, and describe your changes. Enable the pre-commit guard with `git config core.hooksPath .githooks` (it blocks committing `config.py` and cache/venv files).
+CI runs the suite on Python 3.12–3.15. PRs welcome — include tests, update docs, and describe your changes. Enable the pre-commit guard with `git config core.hooksPath .githooks` (it blocks committing `config.py` and cache/venv files).
 
 ---
 
