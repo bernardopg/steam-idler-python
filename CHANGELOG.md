@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-19
+
 ### Changed
 
 - Updated Python dependencies to FastAPI 0.168.3, Starlette 1.11.1, uvicorn 0.58.0, urllib3 2.8.1, mypy 2.5.0 and ruff 0.17.8, and raised the dependency floors in `pyproject.toml` to the locked versions.

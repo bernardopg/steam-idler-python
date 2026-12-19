@@ -1,6 +1,6 @@
 """Steam Idle Bot - A modern Steam game idling tool with trading card support."""
 
-__version__ = "2.0.1"
+__version__ = "2.0.2"
 __author__ = "Steam Idle Bot Team"
 __description__ = "Steam Idle Bot with Trading Card Support"
 

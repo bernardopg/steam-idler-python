@@ -1,6 +1,6 @@
 [project]
 name = "steam-idle-bot"
-version = "2.0.1"
+version = "2.0.2"
 description = "Steam Idle Bot with Trading Card Support"
 readme = "README.md"
 license = "MIT"
