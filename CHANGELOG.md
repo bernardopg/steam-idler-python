@@ -6,6 +6,12 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+### Changed
+
+- Updated Python dependencies to FastAPI 0.168.3, Starlette 1.11.1, uvicorn 0.58.0, urllib3 2.8.1, mypy 2.5.0 and ruff 0.17.8, and raised the dependency floors in `pyproject.toml` to the locked versions.
+- Updated frontend dependencies to Vite 8.4.4, TypeScript 7.1.2, `@playwright/test` 1.66.1 and `@types/react` 19.3.4.
+- Updated CI and release toolchains to Node.js 26.15.1 and uv 0.14.0, and `actions/upload-pages-artifact` to v5.0.1.
+
 ## [2.0.1] - 2026-12-13
 
 ### Changed
