@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-27
+
 ### Changed
 
 - Updated Python dependencies to FastAPI 0.168.5, Starlette 1.11.2, python-dotenv 1.2.5, httpx2 2.18.2, Pygments 2.21.1 and coverage 7.18.1, and raised the FastAPI and httpx2 floors in `pyproject.toml` to the locked versions.
