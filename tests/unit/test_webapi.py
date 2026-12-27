@@ -163,9 +163,8 @@ class TestController:
             game_app_ids=[570],
         )
 
+        # No is_running check here: the dry run may finish before start() returns.
         controller.start(settings, dry_run=True)
-        assert controller.is_running is True
-
         assert controller._worker is not None
         controller._worker.join(timeout=10)
         assert controller._worker.is_alive() is False

@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 from unittest.mock import MagicMock, patch
 
+from _fake_clock import patch_clock
 from test_main_extra import DummyGameManager, make_bot, make_settings
 
 from steam_idle_bot.main import build_steam_client
@@ -80,8 +81,8 @@ def test_main_loop_refresh_tick_refreshes_web_session(monkeypatch):
     monkeypatch.setattr(bot, "_capture_inventory_progress", lambda: None)
     monkeypatch.setattr(bot, "_print_status_panel", lambda games: None)
 
-    clock = iter([0.0, 0.0, 11.0, 11.0, 11.0])
-    monkeypatch.setattr(main_module.time, "time", lambda: next(clock, 11.0))
+    clock = iter([0.0])  # loop start; every later tick is past the refresh interval
+    patch_clock(monkeypatch, main_module, lambda: next(clock, 11.0))
 
     def sleep(_seconds):
         if calls:

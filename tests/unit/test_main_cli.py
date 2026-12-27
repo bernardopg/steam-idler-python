@@ -7,6 +7,7 @@ import runpy
 from types import SimpleNamespace
 
 import pytest
+from _fake_clock import patch_clock
 
 from steam_idle_bot.config.settings import Settings
 from steam_idle_bot.main import SteamIdleBot, create_parser, main
@@ -230,7 +231,7 @@ def test_main_loop_handles_refresh_and_disconnect(monkeypatch):
     bot.game_manager.get_games_to_idle = get_games
 
     seq = iter([0.0, 700.0, 700.0])
-    monkeypatch.setattr("time.time", lambda: next(seq))
+    patch_clock(monkeypatch, main_module, lambda: next(seq))
 
     bot.client.sleep = lambda seconds: None
     bot._main_loop([10, 20])

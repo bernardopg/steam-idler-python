@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from _fake_clock import patch_clock
+
+from steam_idle_bot.utils import idle_tracker
 from steam_idle_bot.utils.idle_tracker import GameIdleInfo, IdleTracker
 
 
@@ -32,7 +35,7 @@ def test_idle_tracker_full_report_and_save(tmp_path, monkeypatch) -> None:
     tracker = IdleTracker()
 
     times = iter([100.0, 220.0])
-    monkeypatch.setattr("time.time", lambda: next(times))
+    patch_clock(monkeypatch, idle_tracker, lambda: next(times))
 
     tracker.start_session([10, 20], game_names={10: "Alpha"})
     tracker.set_cards_before(10, 5)
@@ -87,7 +90,7 @@ def test_idle_tracker_applies_pending_card_updates_when_session_starts() -> None
 def test_idle_tracker_report_shows_inventory_drops_even_when_counts_do_not_change(monkeypatch) -> None:
     tracker = IdleTracker()
     times = iter([100.0, 160.0])
-    monkeypatch.setattr("steam_idle_bot.utils.idle_tracker.time.time", lambda: next(times))
+    patch_clock(monkeypatch, idle_tracker, lambda: next(times))
 
     tracker.start_session([10], game_names={10: "Laggy Badge Page"})
     tracker.set_cards_before(10, 3)
@@ -109,7 +112,7 @@ def test_idle_tracker_update_games_stops_removed_games(monkeypatch) -> None:
     tracker = IdleTracker()
 
     times = iter([100.0, 160.0, 220.0])
-    monkeypatch.setattr("steam_idle_bot.utils.idle_tracker.time.time", lambda: next(times))
+    patch_clock(monkeypatch, idle_tracker, lambda: next(times))
 
     tracker.start_session([10, 20], game_names={10: "Active", 20: "Drained"})
     tracker.update_games([10])
@@ -123,7 +126,7 @@ def test_idle_tracker_reports_unknown_drop_status_separately(tmp_path, monkeypat
     tracker = IdleTracker()
 
     times = iter([100.0, 160.0])
-    monkeypatch.setattr("time.time", lambda: next(times))
+    patch_clock(monkeypatch, idle_tracker, lambda: next(times))
 
     tracker.start_session([10, 20], game_names={10: "Known", 20: "Unknown"})
     tracker.set_cards_before(10, 4)
@@ -147,7 +150,7 @@ def test_idle_tracker_reports_unknown_drop_status_separately(tmp_path, monkeypat
 def test_idle_seconds_live_until_end_set(monkeypatch) -> None:
     """While a session is live (end not set) duration must grow, not read 0."""
     info = GameIdleInfo(app_id=10, start_time=100.0)
-    monkeypatch.setattr("steam_idle_bot.utils.idle_tracker.time.time", lambda: 700.0)
+    patch_clock(monkeypatch, idle_tracker, lambda: 700.0)
     assert info.idle_seconds == 600.0
     assert info.idle_minutes == 10.0
     # Once end_time is recorded it freezes to the recorded span.
@@ -157,9 +160,9 @@ def test_idle_seconds_live_until_end_set(monkeypatch) -> None:
 
 def test_session_seconds_live_until_end_set(monkeypatch) -> None:
     tracker = IdleTracker()
-    monkeypatch.setattr("steam_idle_bot.utils.idle_tracker.time.time", lambda: 100.0)
+    patch_clock(monkeypatch, idle_tracker, lambda: 100.0)
     tracker.start_session([10])
-    monkeypatch.setattr("steam_idle_bot.utils.idle_tracker.time.time", lambda: 760.0)
+    patch_clock(monkeypatch, idle_tracker, lambda: 760.0)
     assert tracker.session_seconds == 660.0
     assert tracker.session_minutes == 11.0
 
@@ -167,7 +170,7 @@ def test_session_seconds_live_until_end_set(monkeypatch) -> None:
 def test_to_dict_structured_snapshot(monkeypatch):
     tracker = IdleTracker()
     times = iter([100.0, 400.0])
-    monkeypatch.setattr("steam_idle_bot.utils.idle_tracker.time.time", lambda: next(times))
+    patch_clock(monkeypatch, idle_tracker, lambda: next(times))
     tracker.start_session([10, 20], game_names={10: "Alpha"})
     tracker.set_cards_before(10, 5)
     tracker.set_cards_after(10, 2)
@@ -205,7 +208,7 @@ def test_game_idle_info_reports_all_drop_sources_and_frozen_accumulated_time() -
 
 def test_update_games_applies_pending_state_and_restarts_completed_game(monkeypatch) -> None:
     times = iter([100.0, 150.0, 200.0, 250.0])
-    monkeypatch.setattr("steam_idle_bot.utils.idle_tracker.time.time", lambda: next(times))
+    patch_clock(monkeypatch, idle_tracker, lambda: next(times))
     tracker = IdleTracker()
     tracker.set_cards_before(20, 3)
     tracker.set_cards_after(20, 1)
