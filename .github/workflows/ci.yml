@@ -1,3 +1,7 @@
+# Lint, tests, browser tests, packaging and dependency audit.
+#
+# release.yml calls this same workflow for the tagged commit and publishes the
+# `release-dist` artifact built here, so what ships is exactly what was tested.
 name: CI
 
 on:
@@ -5,25 +9,65 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:
+  workflow_dispatch:
 
 # Principle of least privilege for GITHUB_TOKEN
 permissions:
   contents: read
 
-# Cancel previous runs of the same ref to save minutes
+# A new push to a pull request replaces its running checks. Runs on main and
+# release tags always finish.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   UV_VERSION: "0.14.0"
-  NPM_VERSION: "12.2.3"
+  NODE_VERSION: "26.15.1"
 
 jobs:
-  lint-and-test:
+  lint:
+    name: Lint and type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint (ruff)
+        run: |
+          uv run --locked ruff check --output-format=github .
+          uv run --locked ruff format --check .
+
+      # mypy checks against python_version from pyproject.toml, the oldest one supported.
+      - name: Type-check (mypy)
+        run: uv run --locked mypy src
+
+      - name: Lint shell scripts (shellcheck)
+        run: shellcheck ./*.sh scripts/*.sh .githooks/*
+
+      - name: Lint workflows (actionlint, zizmor)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run --isolated --locked --only-group ci actionlint
+          uv run --isolated --locked --only-group ci zizmor .github
+
+  test:
     name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -31,44 +75,39 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Set up UV
+      # python-version sets UV_PYTHON. Without it uv follows .python-version
+      # and every matrix job silently tests that single version.
+      - name: Set up uv and Python
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: uv sync --locked --dev
+        run: uv sync --locked
 
-      - name: Lint (ruff)
+      - name: Verify the interpreter matches the matrix
+        env:
+          EXPECTED: ${{ matrix.python-version }}
         run: |
-          uv run ruff check .
-          uv run ruff format --check .
-
-      - name: Type-check (mypy)
-        run: uv run mypy src
+          actual=$(uv run --locked python -c 'import sys; print("{}.{}".format(*sys.version_info))')
+          if [ "$actual" != "$EXPECTED" ]; then
+            echo "::error::Running Python $actual instead of $EXPECTED"
+            exit 1
+          fi
 
       - name: Run tests (pytest + coverage)
         env:
           # Minimal credentials for Settings model in tests when needed
           USERNAME: test_user
           PASSWORD: test_pass
-        run: uv run pytest -q --cov=src/steam_idle_bot --cov-report=xml --cov-fail-under=85
+        run: uv run --locked pytest -q --cov=src/steam_idle_bot --cov-report=term --cov-fail-under=85
 
-      - name: Upload coverage report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-xml-${{ matrix.python-version }}
-          path: coverage.xml
-          retention-days: 7
+      - name: Add coverage to the job summary
+        run: uv run --locked coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
 
   frontend:
     name: Frontend build and browser tests
@@ -81,34 +120,28 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Set up Node
+      - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.1"
-          cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
 
-      - name: Set up npm
-        run: npm install --global "npm@$NPM_VERSION"
+      - name: Set up npm (version from package.json)
+        run: npm install --global "$(jq -er .packageManager package.json)" # zizmor: ignore[adhoc-packages]
 
-      - name: Set up UV
+      - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: .python-version
 
       - name: Install dependencies
         run: npm ci --no-fund
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Type-check, build and run browser tests
         run: npm run test:e2e
@@ -119,6 +152,68 @@ jobs:
         with:
           name: playwright-test-results
           path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # The browser tests ran against this build; the package job ships it.
+      - name: Upload frontend build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Audit frontend dependencies (npm audit)
+        run: npm audit --audit-level=moderate
+
+  package:
+    name: Build and smoke-test package
+    needs: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      # webapi/static is gitignored and declared as hatch artifacts, so the
+      # wheel installed from PyPI serves the web UI without Node.
+      - name: Download frontend build into the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-dist
+          path: src/steam_idle_bot/webapi/static/
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Smoke-test the installed wheel
+        run: ./scripts/smoke_test_wheel.sh dist/*.whl
+
+      - name: Package frontend build
+        run: |
+          version=$(uv version --short)
+          mkdir -p web-dist
+          cd src/steam_idle_bot/webapi/static
+          zip -rq "$GITHUB_WORKSPACE/web-dist/steam-idle-bot-web-${version}.zip" .
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-dist
+          # Kept in separate dirs so the PyPI publish job can point twine at
+          # dist/ alone — it chokes on non-package files like the zip.
+          path: |
+            dist/
+            web-dist/
+          if-no-files-found: error
           retention-days: 7
 
   audit:
@@ -128,8 +223,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Set up UV
+      - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
@@ -137,16 +234,5 @@ jobs:
       - name: Audit Python dependencies (pip-audit)
         # No accepted exceptions: every advisory fails the job.
         run: |
-          uv export --locked --format requirements-txt --no-hashes --all-groups --no-emit-project > requirements-audit.txt
-          uvx pip-audit@2.10.1 -r requirements-audit.txt --no-deps --disable-pip --progress-spinner off
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "26.15.1"
-
-      - name: Set up npm
-        run: npm install --global "npm@$NPM_VERSION"
-      - name: Audit frontend dependencies (npm audit)
-        working-directory: frontend
-        run: npm audit --audit-level=moderate
+          uv export --quiet --locked --format requirements-txt --all-groups --no-emit-project > "$RUNNER_TEMP/requirements.txt"
+          uv run --isolated --locked --only-group ci pip-audit -r "$RUNNER_TEMP/requirements.txt" --require-hashes --disable-pip --progress-spinner off

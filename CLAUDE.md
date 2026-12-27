@@ -38,7 +38,7 @@ uv run ruff format .            # format
 uv run mypy src                 # type-check (mypy_path=src, ignore_missing_imports)
 ```
 
-CI (`.github/workflows/ci.yml`) runs ruff+mypy+pytest+coverage across Python 3.12–3.15, a frontend `npm ci && npm run build` job, and a dependency audit (`pip-audit` on the uv export with no ignored advisories, plus `npm audit`) on push/PR to `main`, matching `requires-python = ">=3.12"`. The release workflow copies `frontend/dist` into `src/steam_idle_bot/webapi/static/` (gitignored, declared as hatch `artifacts`) before `uv build`, so the PyPI wheel serves the UI. Tests inject `USERNAME=test_user` / `PASSWORD=test_pass` via env so the `Settings` model validates.
+CI (`.github/workflows/ci.yml`, on push/PR to `main`) has five jobs: `lint` (ruff, mypy, shellcheck, actionlint, zizmor), `test` (pytest+coverage on Python 3.12–3.15, matching `requires-python = ">=3.12"`), `frontend` (build, Playwright tests, `npm audit`), `package` (sdist+wheel with the web UI, checked by `scripts/smoke_test_wheel.sh`) and `audit` (`pip-audit` on the uv export with no ignored advisories). The matrix version must reach uv through setup-uv's `python-version` (`UV_PYTHON`); otherwise uv follows `.python-version` and every job tests that single version. The npm version comes from `packageManager` in `frontend/package.json`; CI-only tools are locked in the `ci` dependency group (`uv run --isolated --only-group ci zizmor .github`). `release.yml` calls `ci.yml` and publishes the `release-dist` artifact it built; `frontend/dist` is copied into `src/steam_idle_bot/webapi/static/` (gitignored, declared as hatch `artifacts`) before `uv build`, so the PyPI wheel serves the UI. Tests inject `USERNAME=test_user` / `PASSWORD=test_pass` via env so the `Settings` model validates.
 
 A `.githooks/pre-commit` (enable with `git config core.hooksPath .githooks`) blocks committing `config.py` and staged cache/venv/.vscode files.
 
@@ -101,6 +101,7 @@ Settings GET masks the password, `steam_api_key` and `steam_web_cookies` as `***
 
 - Network/scraping code degrades gracefully: catch service-specific exceptions (`BadgeServiceError`, `CardDropCheckError`, `SteamUtilityError` in `utils/exceptions.py` and module-local classes) and fall back rather than abort.
 - Backend methods are duck-typed across the two clients; new client features should be added to both backends (or guarded with `hasattr`/`getattr` as `main.py` already does for `get_web_session`).
+- Tests that script the clock use `patch_clock()` (`tests/unit/_fake_clock.py`), never a global `time.time` patch: up to Python 3.12 `logging` calls `time.time()` too and consumes the scripted ticks.
 - Tests mock Steam/network heavily; `*_extra.py` test files hold supplementary edge-case coverage alongside the base `test_<module>.py`.
 
 ## Dependencies

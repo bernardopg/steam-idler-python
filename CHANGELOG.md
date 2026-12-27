@@ -6,6 +6,25 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+### Changed
+
+- Updated Python dependencies to FastAPI 0.168.5, Starlette 1.11.2, python-dotenv 1.2.5, httpx2 2.18.2, Pygments 2.21.1 and coverage 7.18.1, and raised the FastAPI and httpx2 floors in `pyproject.toml` to the locked versions.
+- Updated frontend dependencies to Vite 8.4.6 and `@vitejs/plugin-react` 6.4.0.
+- The release workflow runs the full CI workflow on the tagged commit and publishes the exact artifacts CI built and tested. Versions, changelog notes and the tag being on `main` are checked before anything is published. Running it by hand from a branch is a rehearsal that publishes nothing.
+- GitHub releases are created with `gh release create` instead of `softprops/action-gh-release`.
+- CI lints workflows and shell scripts (actionlint, zizmor, shellcheck), and Dependabot waits seven days before proposing a new release (security updates are not delayed).
+
+### Added
+
+- Release assets carry a signed build provenance: `gh attestation verify <file> --repo bernardopg/steam-idler-python`.
+- CI builds the wheel on every change, installs it in a clean environment and checks that the CLI and the bundled web UI work.
+
+### Fixed
+
+- The CI matrix tested Python 3.15 in every job; it now tests 3.12, 3.13, 3.14 and 3.15.
+- Tests that depended on a global fake clock (one hung on Python 3.12) or on thread timing.
+- A docs build for a pull request could replace a pending production deploy of the docs site.
+
 ## [2.0.2] - 2026-12-19
 
 ### Changed
