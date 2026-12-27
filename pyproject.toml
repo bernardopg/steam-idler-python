@@ -27,7 +27,7 @@ dependencies = [
     # cookies are store-only/expired. Import is guarded so its absence is
     # non-fatal (e.g. headless CI without a browser/keyring).
     "browser-cookie3>=0.20.1",
-    "fastapi>=0.168.3",
+    "fastapi>=0.168.5",
     "uvicorn[standard]>=0.58.0",
     # Transport of the native backend (TLS WebSocket to Steam CMs). Already
     # pulled by uvicorn[standard]; declared because the bot imports it directly.
@@ -47,7 +47,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/steam_idle_bot"]
-# The release workflow copies frontend/dist here before `uv build` so the
+# CI (the package job) copies frontend/dist here before `uv build` so the
 # published wheel serves the web UI; it is gitignored, hence listed as artifacts.
 artifacts = ["src/steam_idle_bot/webapi/static/**"]
 
@@ -58,13 +58,19 @@ artifacts = ["src/steam_idle_bot/webapi/static/**"]
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18.1",
+    "httpx2>=2.18.2",
     "mypy>=2.5.0",
     "pytest>=9.2",
     "pytest-cov>=7.1",
     "pytest-timeout>=2.4",
     "ruff>=0.17.8",
     "types-requests>=2.33",
+]
+# Tools only CI runs; locked here so Dependabot keeps them up to date.
+ci = [
+    "actionlint-py>=1.7.12.25",
+    "pip-audit>=2.10.1",
+    "zizmor>=1.33.1",
 ]
 
 [tool.mypy]
